@@ -32,12 +32,13 @@ struct SpriteSetCfg {
     const char* baseDir; // "assets/players/cavaleiro/", "mago/", "arqueiro/"
     int idleCols, walkCols, runCols;
     float idleFps, walkFps, runFps;
+    float escala;
 };
 
 static const SpriteSetCfg gSpriteSets[] = {
-    { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f },
-    { "assets/players/mago/",       8, 8, 8, 6.0f, 10.0f, 12.0f },
-    { "assets/players/arqueiro/",   4, 8, 8, 6.0f, 10.0f, 12.0f },
+    { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 1.0f },
+    { "assets/players/mago/",       14, 8, 8, 6.0f, 10.0f, 12.0f, 0.4f },
+    { "assets/players/arqueiro/",   4, 8, 8, 6.0f, 10.0f, 12.0f, 1.0f },
 };
 
 //------------------ Helpers gerais ------------------
@@ -145,6 +146,7 @@ struct AnimadorJogador {
     TiraAnim idle, walk, run;
     enum Estado { IDLE, WALK, RUN } estado = IDLE;
     bool inverterX=false;
+    float escala = 1.0f;
 
     int FrameW() const { return idle.frameW ? idle.frameW : (walk.frameW ? walk.frameW : run.frameW); }
     int FrameH() const { return idle.frameH ? idle.frameH : (walk.frameH ? walk.frameH : run.frameH); }
@@ -163,11 +165,13 @@ struct AnimadorJogador {
     }
     void DesenharNoCentroDoHitbox(const Rectangle& hit) const {
         const TiraAnim* a = (estado==RUN) ? &run : (estado==WALK) ? &walk : &idle;
-        const float drawX = hit.x + (hit.width - a->frameW)*0.5f;
-        const float drawY = hit.y + (hit.height - a->frameH)*0.8f;
+        const float drawW = a->frameW * escala;
+        const float drawH = a->frameH * escala;
+        const float drawX = hit.x + (hit.width - drawW) * 0.5f;
+        const float drawY = hit.y + (hit.height - drawH) * 0.8f;
         DrawTexturePro(a->tex, a->ObterSrc(inverterX),
-                       Rectangle{ drawX, drawY, (float)a->frameW, (float)a->frameH },
-                       Vector2{0,0}, 0.0f, WHITE);
+                    Rectangle{ drawX, drawY, drawW, drawH },
+                    Vector2{0,0}, 0.0f, WHITE);
     }
     void Libertar(){ idle.Libertar(); walk.Libertar(); run.Libertar(); }
 };
@@ -194,6 +198,7 @@ static void CarregarSpritesDoPlayerIndex(int selPlayer){
     string pWalk = string(s.baseDir) + "WALK.png";
     string pRun  = string(s.baseDir) + "RUN.png";
     gAnim.Libertar();
+    gAnim.escala = s.escala;
     gAnim.idle.Carregar(pIdle.c_str(), s.idleCols, s.idleFps);
     gAnim.walk.Carregar(pWalk.c_str(), s.walkCols, s.walkFps);
     gAnim.run .Carregar(pRun .c_str(), s.runCols , s.runFps );
@@ -307,8 +312,8 @@ void Jogo_Init(GameState& G){
     //inimigos
     Enemies_Unload(); // (opcional) limpa se estiveres a reiniciar
     // kind           pos(x,y)   limites de patrulha [L, R]   dir inicial (-1/+1)
-    Enemies_Spawn(EnemyKind::SLIME,    {  64,  64 },  32, 160, +1);
-    Enemies_Spawn(EnemyKind::SLIME,    { 120,  64 },  80, 200, -1);
+    Enemies_Spawn(EnemyKind::SLIME,    { 120,  100 },  32, 160, +1);
+    Enemies_Spawn(EnemyKind::SLIME,    { 120,  120 },  80, 200, -1);
     //Enemies_Spawn(EnemyKind::GOBLIN,   { 240, 120 }, 220, 360, -1);
     //Enemies_Spawn(EnemyKind::SKELETON, { 360,  96 }, 320, 420, +1);
     //Enemies_Spawn(EnemyKind::GOBLIN,   { 520, 200 }, 480, 600, +1);

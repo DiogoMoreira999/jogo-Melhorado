@@ -7,7 +7,7 @@ const char* mapas[] = {"Floresta","Castelo","Caverna"};
 void MenuMap_Update(GameState& G, float){
     if (IsKeyPressed(KEY_RIGHT))     G.selMap = (G.selMap + 1) % 3;
     if (IsKeyPressed(KEY_LEFT ))     G.selMap = (G.selMap + 2) % 3;
-    if (IsKeyPressed(KEY_BACKSPACE)) G.screen = MENU_PLAYER;
+    if (IsKeyPressed(KEY_SPACE)) G.screen = MENU_PLAYER;
 
     if (IsKeyPressed(KEY_ENTER)) {
         if (!G.jogoInicializado) {
