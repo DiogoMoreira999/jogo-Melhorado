@@ -5,6 +5,7 @@
 #include "src/pause.h"
 #include "src/jogo.h"
 #include "src/options.h"
+#include "src/death_screen.h"
 
 int main(){
   InitWindow(900, 800, "Jogo");
@@ -17,21 +18,25 @@ int main(){
 
     // UPDATE
     switch(G.screen){
-      case MENU_PLAYER: MenuPlayer_Update(G, dt); break;
-      case MENU_MAP:    MenuMap_Update(G, dt);    break;
-      case JOGO:        Jogo_Update(G, dt);       break;
-      case PAUSE:       Pause_Update(G, dt);      break;
-      case OPTIONS:     Options_Update(G, dt);    break;
+      case MENU_PLAYER:   MenuPlayer_Update(G, dt);   break;
+      case MENU_MAP:      MenuMap_Update(G, dt);      break;
+      case JOGO:          Jogo_Update(G, dt);         break;
+      case PAUSE:         Pause_Update(G, dt);        break;
+      case OPTIONS:       Options_Update(G, dt);      break;
+      case SCREEN_DEATH:  DeathScreen_Update(G, dt);  break;
+    //  default:            break;
     }
 
     // DRAW
     BeginDrawing(); ClearBackground(BLACK);
     switch(G.screen){
-      case MENU_PLAYER: MenuPlayer_Draw(G); break;
-      case MENU_MAP:    MenuMap_Draw(G);    break;
-      case JOGO:        Jogo_Draw(G);       break;
-      case PAUSE:       Jogo_Draw(G); Pause_Draw(G); break;
-      case OPTIONS:     Options_Draw(G);          break;
+      case MENU_PLAYER:   MenuPlayer_Draw(G);           break;
+      case MENU_MAP:      MenuMap_Draw(G);              break;
+      case JOGO:          Jogo_Draw(G);                 break;
+      case PAUSE:         Jogo_Draw(G); Pause_Draw(G);  break;
+      case OPTIONS:       Options_Draw(G);              break;
+      case SCREEN_DEATH:  DeathScreen_Draw(G);          break;
+    //  default:            break;
     }
     EndDrawing();
   }

@@ -10,7 +10,6 @@
 #include <vector>
 #include <algorithm>
 #include <string>
-#include <math.h>       // sqrtf
 
 using nlohmann::json;
 using namespace std;
@@ -89,7 +88,7 @@ static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
              b.y + b.height <= a.y);
 }
 
-static void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores){
+void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores){
     r.x += dx;
     for (const auto& c : colisores){
         if (IntersetaAABB(r, c)){
@@ -350,6 +349,12 @@ void Jogo_Update(GameState& G, float dt){
     } else {
         S.stamina += S.staminaRegenPs * dt; // Regeneração quando não está a correr
         if (S.stamina > S.maxStamina) S.stamina = S.maxStamina; // Clamp superior
+    }
+
+    //Quando a vida chegar a 0, o jogador morre e volta ao menu de seleção de personagem
+    if (S.hp <= 0) {
+        G.screen = static_cast<decltype(G.screen)>(SCREEN_DEATH);
+        return;
     }
 
     // 2) Colisão resolvida por eixo (separa em X e Y para comportamento estável)

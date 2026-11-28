@@ -1,7 +1,6 @@
 // ============================================================================
 // enemies.cpp — IA simples de inimigos (Patrulha + Perseguição) com sprites
 // ============================================================================
-#include "jogo.cpp"
 #include "enemies.h"   // Declara EnemyKind, EnemyStats e as funções Enemies_*
 #include "raymath.h"   // Vetores e helpers (Vector2Scale, etc.)
 #include <vector>
@@ -41,6 +40,44 @@ static inline Vector2 Norm(Vector2 v){
     float l=Len(v); 
     return (l>0)? Vector2{v.x/l, v.y/l} : Vector2{0,0}; 
     } // normaliza
+
+struct TiraAnim {
+    Texture2D tex{};
+    int colunas=1;
+    int frameW=0, frameH=0;
+    int frameAtual=0;
+    float tempo=0.0f;
+    float durFrame=0.1f;
+
+    void Carregar(const char* caminho, int COLUNAS, float fps){
+        tex = LoadTexture(caminho);
+        SetTextureFilter(tex, TEXTURE_FILTER_POINT);
+        colunas = COLUNAS;
+        frameW  = tex.width  / colunas;
+        frameH  = tex.height;
+        durFrame = (fps>0.0f) ? 1.0f/fps : 999999.0f;
+        frameAtual=0; tempo=0.0f;
+    }
+    void Atualizar(float dt, bool tocar){
+        if (!tocar || durFrame>=999999.0f){ frameAtual=0; tempo=0.0f; return; }
+        tempo += dt;
+        while (tempo>=durFrame){ tempo-=durFrame; frameAtual=(frameAtual+1)%colunas; }
+    }
+    Rectangle ObterSrc(bool inverterX=false) const {
+        Rectangle r{ (float)(frameAtual*frameW), 0, (float)frameW, (float)frameH };
+        if (inverterX){ r.width = -r.width; r.x += frameW; }
+        return r;
+    }
+    void Libertar(){ if (tex.id) UnloadTexture(tex); tex.id = 0; }
+};
+
+static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
+    return !(a.x + a.width  <= b.x ||
+             b.x + b.width  <= a.x ||
+             a.y + a.height <= b.y ||
+             b.y + b.height <= a.y);
+}
+    
 // ---------- Estrutura runtime de UM inimigo ----------------------------------
 struct Enemy {
     Rectangle hit {0,0,24,24};   // caixa de colisão/posição do inimigo no mundo

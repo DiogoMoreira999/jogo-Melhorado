@@ -24,7 +24,3 @@ void MenuMap_Draw(GameState& G){
     DrawText(TextFormat("Mapa: %s", mapas[G.selMap]), 30, 80, 20, YELLOW);
     DrawText("Pressione ESPAÇO para voltar ao menu do jogador", 20, 760, 20, RAYWHITE);
 }
-
-
-
-

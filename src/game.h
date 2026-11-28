@@ -1,14 +1,5 @@
 #pragma once
-#include "raylib.h"
-
-// Screen contract: each module exposes Update/Draw; Update may change G.screen.
-// MENU_PLAYER publishes G.selPlayer; keeps names and selection rendering private.
-// MENU_MAP publishes G.selMap; keeps map names and map rendering private.
-// JOGO publishes pause through G.screen; keeps player, camera, and world dimensions private.
-// PAUSE publishes resume, map-menu, and exit transitions; keeps overlay rendering private.
-// OPTIONS publishes fullscreen changes and return to PAUSE; keeps option UI private.
-// GameState is the only shared screen state; presentation details stay in each module.
-enum ScreenId { MENU_PLAYER, MENU_MAP, JOGO, PAUSE, OPTIONS };
+enum ScreenId { MENU_PLAYER, MENU_MAP, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
 struct PlayerStats {
     // Base / máximos
@@ -41,5 +32,5 @@ struct GameState {
     int selPlayer = 0;
     int selMap = 0;
     bool jogoInicializado = false;
-    PlayerStats stats;   // por valor
+    PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
 };
