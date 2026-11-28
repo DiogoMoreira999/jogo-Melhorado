@@ -3,6 +3,7 @@
 #include "raylib.h"
 
 namespace {
+// Dados visuais dos três cartões de personagem.
 const char* kNames[] = {"Cavaleiro", "Mago", "Arqueiro"};
 const char* kDescriptions[] = {"Muita vida e armadura", "Ataques fortes e mana", "Rapido e agil"};
 const char* kIdlePaths[] = {
@@ -10,9 +11,10 @@ const char* kIdlePaths[] = {
     "assets/players/Mago/IDLE.png",
     nullptr
 };
-Texture2D gPreviews[3]{};
+Texture2D gPreviews[3]{}; // Texturas usadas nas pré-visualizações do menu.
 bool gLoaded = false;
 
+// Carrega as imagens apenas uma vez; o arqueiro mostra um espaço reservado até ter sprite próprio.
 void LoadPreviews(){
     if (gLoaded) return;
     for (int i=0; i<3; ++i) {
@@ -24,6 +26,7 @@ void LoadPreviews(){
     gLoaded = true;
 }
 
+// Devolve a posição do cartão conforme o índice do personagem.
 Rectangle Card(int index){ return { 80.0f + index * 280.0f, 215.0f, 240.0f, 350.0f }; }
 bool Clicked(Rectangle rectangle){ return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON); }
 }
@@ -35,6 +38,7 @@ void MenuPlayer_Update(GameState& G, float){
     if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 3;
     if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 2) % 3;
 
+    // Começar uma partida nova limpa a anterior, inicializa o mapa e entra diretamente no jogo.
     const Rectangle startButton{330, 640, 240, 62};
     if (Clicked(startButton) || IsKeyPressed(KEY_ENTER)) {
         if (G.jogoInicializado) Jogo_Unload(G);
@@ -60,6 +64,7 @@ void MenuPlayer_Draw(GameState& G){
         DrawRectangleLinesEx(card, selected ? 4.0f : 2.0f, selected ? GOLD : (hover ? SKYBLUE : DARKGRAY));
         DrawText(kNames[i], (int)(card.x + (card.width - MeasureText(kNames[i], 25))*0.5f), (int)card.y + 20, 25, selected ? GOLD : RAYWHITE);
 
+        // Se existir sprite, apresenta o primeiro frame de IDLE; caso contrário mostra "EM BREVE".
         if (gPreviews[i].id){
             const int frameW = gPreviews[i].width / (i == 0 ? 14 : 14);
             const Rectangle source{0, 0, (float)frameW, (float)gPreviews[i].height};

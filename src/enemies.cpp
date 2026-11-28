@@ -5,6 +5,7 @@
 #include <cmath>
 #include <vector>
 
+// Estado do mundo pertencente ao módulo jogo.cpp, necessário para a perseguição e colisões.
 extern Rectangle gHitbox;
 extern Camera2D gCam;
 extern std::vector<Rectangle> gColisores;
@@ -20,6 +21,7 @@ struct EnemyConfig {
     float scale;
 };
 
+// Valores-base por tipo. Enquanto não existirem outros sprites, as cores distinguem os tipos.
 const EnemyConfig kConfigs[] = {
     { 24.0f, 42.0f,  6, 1, WHITE,     1.00f },
     { 52.0f, 58.0f, 10, 2, LIME,      1.12f },
@@ -51,6 +53,7 @@ Vector2 Center(const Rectangle& r) {
 }
 }
 
+// A textura do slime é carregada uma só vez e partilhada por todos os inimigos.
 void Enemies_Load() {
     if (!gSlimeTexture.id) {
         gSlimeTexture = LoadTexture("assets/enemies/slime/WALK.png");
@@ -59,6 +62,7 @@ void Enemies_Load() {
 }
 
 void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
+    // Limite de segurança: evita criar demasiados inimigos numa partida longa.
     if ((int)gEnemies.size() >= 260) return;
     const EnemyConfig& cfg = kConfigs[(int)kind];
     Enemy enemy;
@@ -81,6 +85,7 @@ void Enemies_Update(GameState& G, float dt) {
         const float length = Vector2Length(direction);
         if (length > 0.01f) direction = Vector2Scale(direction, 1.0f / length);
 
+        // Todos os inimigos caminham diretamente até ao jogador, no estilo Vampire Survivors.
         const Vector2 movement = Vector2Scale(direction, enemy.speed * dt);
         ResolverEixo(enemy.hit, movement.x, 0.0f, gColisores);
         ResolverEixo(enemy.hit, 0.0f, movement.y, gColisores);
@@ -104,6 +109,7 @@ bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<E
             enemy.hp -= damage;
             hitSomething = true;
         }
+        // Ao morrer, o inimigo deixa XP e aumenta o contador de mortes da partida.
         if (enemy.hp <= 0.0f) {
             drops.push_back({ Center(enemy.hit), enemy.xp });
             ++G.run.kills;
@@ -132,6 +138,7 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
 int Enemies_Count() { return (int)gEnemies.size(); }
 
 void Enemies_Draw() {
+    // A animação alterna entre os quatro frames da tira WALK.png.
     const int frameCount = 4;
     const int frameWidth = gSlimeTexture.id ? gSlimeTexture.width / frameCount : 0;
     const int frame = (int)(gAnimationTime * 7.0f) % frameCount;

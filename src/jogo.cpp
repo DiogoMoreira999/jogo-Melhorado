@@ -193,6 +193,7 @@ Camera2D gCam{};
 bool gVerDebugColisores=false;
 
 struct Projectile {
+    // Projétil criado pela arma automática básica do jogador.
     Vector2 position;
     Vector2 velocity;
     float damage;
@@ -200,10 +201,12 @@ struct Projectile {
 };
 
 struct XpGem {
+    // Gema deixada por inimigos mortos; aproxima-se do jogador dentro do raio de recolha.
     Vector2 position;
     int value;
 };
 
+// Estado temporário da partida, apagado sempre que Jogo_Init/Jogo_Unload é chamado.
 std::vector<Projectile> gProjectiles;
 std::vector<XpGem> gXpGems;
 float gSpawnTimer = 0.0f;
@@ -216,10 +219,12 @@ float gNovaFlash = 0.0f;
 Vector2 gLightningPosition{};
 
 static Vector2 PlayerCenter(){
+    // A maioria das distâncias e ataques usa o centro do jogador, não o canto do hitbox.
     return { gHitbox.x + gHitbox.width * 0.5f, gHitbox.y + gHitbox.height * 0.5f };
 }
 
 static const char* UpgradeName(UpgradeType upgrade){
+    // Texto apresentado nas cartas de melhoria.
     switch (upgrade){
         case UPGRADE_DAMAGE:           return "+25% Dano";
         case UPGRADE_ATTACK_SPEED:     return "+20% Velocidade de ataque";
@@ -245,11 +250,13 @@ static Color RarityColor(Rarity rarity){
 }
 
 static float RarityPower(Rarity rarity){
+    // Uma carta de raridade maior dá um efeito mais forte à mesma melhoria.
     static const float power[] = { 1.0f, 1.35f, 1.75f, 2.25f, 3.0f };
     return power[rarity];
 }
 
 static Rarity RollRarity(){
+    // Probabilidades: 50% comum, 27% incomum, 14% raro, 7% super raro e 2% lendário.
     const int roll = GetRandomValue(1, 100);
     if (roll <= 50) return COMMON;
     if (roll <= 77) return UNCOMMON;
@@ -259,6 +266,7 @@ static Rarity RollRarity(){
 }
 
 static void GenerateUpgradeOffers(GameState& G){
+    // Gera três melhorias diferentes para evitar apresentar a mesma carta no mesmo nível.
     for (int i=0; i<3; ++i){
         UpgradeType offer;
         bool duplicate;
@@ -273,6 +281,7 @@ static void GenerateUpgradeOffers(GameState& G){
 }
 
 static void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
+    // "power" aumenta todos os valores da melhoria conforme a raridade escolhida.
     const float power = RarityPower(rarity);
     switch (upgrade){
         case UPGRADE_DAMAGE:           G.run.damageMultiplier *= 1.0f + 0.25f * power; break;
@@ -295,6 +304,7 @@ static void AddExperience(GameState& G, int amount){
     if (G.run.xp >= G.run.xpToNextLevel){
         G.run.xp -= G.run.xpToNextLevel;
         ++G.run.level;
+        // Arredondar para cima a múltiplos de cinco garante que o requisito acaba em 0 ou 5.
         G.run.xpToNextLevel = ((int)std::ceil((G.run.xpToNextLevel * 1.28f + 4.0f) / 5.0f)) * 5;
         G.run.choosingUpgrade = true;
         GenerateUpgradeOffers(G);
@@ -302,6 +312,7 @@ static void AddExperience(GameState& G, int amount){
 }
 
 static void SpawnEnemy(GameState& G){
+    // O inimigo nasce num anel fora da vista do jogador para não aparecer em cima dele.
     const float worldW = (float)gMapaW * gTileW;
     const float worldH = (float)gMapaH * gTileH;
     const Vector2 player = PlayerCenter();
@@ -312,6 +323,7 @@ static void SpawnEnemy(GameState& G){
     position.y = Clamp(position.y, 16.0f, worldH - 16.0f);
 
     EnemyKind kind = EnemyKind::SLIME;
+    // A dificuldade aumenta exatamente nos níveis 5, 10, 15, etc.
     const int tier = G.run.level / 5;
     if (tier >= 3 && GetRandomValue(0, 99) < 20) kind = EnemyKind::SKELETON;
     else if (tier >= 1 && GetRandomValue(0, 99) < 35) kind = EnemyKind::GOBLIN;
@@ -323,12 +335,13 @@ static void UpdateSpawning(GameState& G, float dt){
     const int tier = G.run.level / 5;
     const float interval = std::max(0.16f, 0.85f - tier * 0.10f);
     if (gSpawnTimer > 0.0f || Enemies_Count() >= 250) return;
-    const int amount = 1 + tier;
+    const int amount = 1 + tier; // Cada patamar acrescenta mais inimigos a cada spawn.
     for (int i=0; i<amount; ++i) SpawnEnemy(G);
     gSpawnTimer = interval;
 }
 
 static void UpdateWeapon(GameState& G, float dt){
+    // A arma base aponta automaticamente para o inimigo mais próximo.
     gAttackTimer -= dt;
     const Vector2 player = PlayerCenter();
     if (gAttackTimer <= 0.0f){
@@ -350,6 +363,7 @@ static void UpdateWeapon(GameState& G, float dt){
     for (Projectile& projectile : gProjectiles){
         projectile.position = Vector2Add(projectile.position, Vector2Scale(projectile.velocity, dt));
         projectile.life -= dt;
+        // As balas deixam de atravessar paredes presentes na layer "Collision" do mapa.
         for (const Rectangle& wall : gColisores){
             if (CheckCollisionCircleRec(projectile.position, 6.0f, wall)) projectile.life = 0.0f;
         }
@@ -362,10 +376,11 @@ static void UpdateWeapon(GameState& G, float dt){
 }
 
 static void UpdateAbilities(GameState& G, float dt){
+    // As três habilidades extras só funcionam depois de serem escolhidas numa carta.
     std::vector<EnemyDrop> drops;
     const Vector2 player = PlayerCenter();
 
-    if (G.run.bladeLevel > 0){
+    if (G.run.bladeLevel > 0){ // Lâminas que rodam à volta do jogador.
         gBladeTimer -= dt;
         if (gBladeTimer <= 0.0f){
             const int blades = std::min(6, 1 + G.run.bladeLevel);
@@ -379,7 +394,7 @@ static void UpdateAbilities(GameState& G, float dt){
         }
     }
 
-    if (G.run.lightningLevel > 0){
+    if (G.run.lightningLevel > 0){ // Raio que acerta o inimigo mais próximo.
         gLightningTimer -= dt;
         if (gLightningTimer <= 0.0f){
             if (Enemies_GetNearest(player, 700.0f, gLightningPosition)){
@@ -390,7 +405,7 @@ static void UpdateAbilities(GameState& G, float dt){
         }
     }
 
-    if (G.run.novaLevel > 0){
+    if (G.run.novaLevel > 0){ // Explosão circular centrada no jogador.
         gNovaTimer -= dt;
         if (gNovaTimer <= 0.0f){
             Enemies_HitCircle(player, 105.0f + G.run.novaLevel * 8.0f, 19.0f * G.run.novaLevel * G.run.damageMultiplier, drops, G);
@@ -404,6 +419,7 @@ static void UpdateAbilities(GameState& G, float dt){
 }
 
 static void UpdateExperience(GameState& G, float dt){
+    // Gemas próximas são atraídas; ao tocar no jogador, dão experiência.
     const Vector2 player = PlayerCenter();
     for (XpGem& gem : gXpGems){
         Vector2 direction = Vector2Subtract(player, gem.position);

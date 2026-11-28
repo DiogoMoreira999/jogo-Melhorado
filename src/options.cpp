@@ -2,6 +2,7 @@
 #include "raylib.h"
 
 void Options_Update(GameState& G, float){
+    // Os dois botões também têm equivalentes no teclado para facilitar testes.
     const Rectangle fullscreenButton{300, 300, 300, 55};
     const Rectangle backButton{300, 390, 300, 55};
     if (IsKeyPressed(KEY_F) || (CheckCollisionPointRec(GetMousePosition(), fullscreenButton) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))) ToggleFullscreen();
@@ -9,6 +10,7 @@ void Options_Update(GameState& G, float){
 }
 
 void Options_Draw(GameState&){
+    // Estas áreas são iguais às verificadas em Options_Update().
     ClearBackground(DARKPURPLE);
     const char* title = "Opcoes";
     int titleWidth = MeasureText(title, 40);

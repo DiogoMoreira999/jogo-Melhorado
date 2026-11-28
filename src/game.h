@@ -1,4 +1,5 @@
 #pragma once
+// Ecrãs possíveis. O MENU_MAP foi mantido por compatibilidade, mas já não faz parte do fluxo normal.
 enum ScreenId { MENU_MAIN, MENU_PLAYER, MENU_MAP, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
 struct PlayerStats {
@@ -27,6 +28,7 @@ enum PlayerClass {
     ARQUEIRO
 };
 
+// Todas as melhorias que podem aparecer quando o jogador sobe de nível.
 enum UpgradeType {
     UPGRADE_DAMAGE,
     UPGRADE_ATTACK_SPEED,
@@ -39,6 +41,7 @@ enum UpgradeType {
     UPGRADE_NOVA
 };
 
+// A raridade controla a força da melhoria escolhida.
 enum Rarity {
     COMMON,
     UNCOMMON,
@@ -47,6 +50,7 @@ enum Rarity {
     LEGENDARY
 };
 
+// Dados que só existem durante uma partida; são reiniciados em Jogo_Init().
 struct RunStats {
     float timeAlive = 0.0f;
     int level = 1;
@@ -54,6 +58,7 @@ struct RunStats {
     int xpToNextLevel = 15;
     int kills = 0;
 
+    // Multiplicadores e níveis das habilidades desbloqueadas na partida atual.
     float damageMultiplier = 1.0f;
     float attackCooldownMultiplier = 1.0f;
     float moveSpeedMultiplier = 1.0f;
@@ -63,6 +68,7 @@ struct RunStats {
     int lightningLevel = 0;
     int novaLevel = 0;
 
+    // Quando true, o jogo para e mostra as três cartas de melhoria.
     bool choosingUpgrade = false;
     UpgradeType offers[3] = { UPGRADE_DAMAGE, UPGRADE_ATTACK_SPEED, UPGRADE_MOVE_SPEED };
     Rarity offerRarities[3] = { COMMON, COMMON, COMMON };

@@ -9,9 +9,11 @@
 #include "src/menu_main.h"
 
 int main(){
+  // Esta flag tem de ser definida antes da janela para o jogo iniciar em ecrã inteiro.
   SetConfigFlags(FLAG_FULLSCREEN_MODE);
   InitWindow(900, 800, "Jogo");
-  SetExitKey(KEY_NULL);  // Impede o ESC de fechar o jogo
+  // O ESC é usado pela pausa, por isso não deve fechar a janela automaticamente.
+  SetExitKey(KEY_NULL);
   SetTargetFPS(60);
   
   GameState G;
@@ -19,7 +21,7 @@ int main(){
   while(!WindowShouldClose()){
     float dt = GetFrameTime();
 
-    // UPDATE
+    // Atualiza apenas o ecrã que está ativo.
     switch(G.screen){
       case MENU_MAIN:     MenuMain_Update(G, dt);     break;
       case MENU_PLAYER:   MenuPlayer_Update(G, dt);   break;
@@ -31,7 +33,7 @@ int main(){
     //  default:            break;
     }
 
-    // DRAW
+    // Desenha o ecrã ativo; durante a pausa, desenha o jogo por baixo do menu.
     BeginDrawing(); ClearBackground(BLACK);
     switch(G.screen){
       case MENU_MAIN:     MenuMain_Draw(G);             break;

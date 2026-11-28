@@ -2,10 +2,12 @@
 #include "raylib.h"
 
 namespace {
+// Confirma se o utilizador clicou dentro de uma área clicável.
 bool Clicked(Rectangle rectangle){
     return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
 }
 
+// Botão visual reutilizável, com cor diferente quando o rato passa por cima.
 void Button(Rectangle rectangle, const char* label){
     const bool hover = CheckCollisionPointRec(GetMousePosition(), rectangle);
     DrawRectangleRec(rectangle, hover ? Color{55, 92, 150, 255} : Color{35, 57, 96, 255});
@@ -15,11 +17,13 @@ void Button(Rectangle rectangle, const char* label){
 }
 
 void MenuMain_Update(GameState& G, float){
+    // ENTER é uma alternativa ao clique para iniciar o jogo.
     if (Clicked({330, 355, 240, 70}) || IsKeyPressed(KEY_ENTER)) G.screen = MENU_PLAYER;
     if (Clicked({330, 445, 240, 55}) || IsKeyPressed(KEY_ESCAPE)) CloseWindow();
 }
 
 void MenuMain_Draw(GameState&){
+    // Este é o primeiro ecrã apresentado ao abrir o jogo.
     ClearBackground(Color{12, 20, 42, 255});
     const char* title = "SURVIVORS";
     DrawText(title, (GetScreenWidth() - MeasureText(title, 64))/2, 165, 64, GOLD);
