@@ -10,6 +10,7 @@
 #include <vector>
 #include <algorithm>
 #include <string>
+#include <cmath>
 
 using nlohmann::json;
 using namespace std;
@@ -36,8 +37,8 @@ struct SpriteSetCfg {
 
 static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 1.0f },
-    { "assets/players/mago/",       14, 8, 8, 6.0f, 10.0f, 12.0f, 0.4f },
-    { "assets/players/arqueiro/",   4, 8, 8, 6.0f, 10.0f, 12.0f, 1.0f },
+    { "assets/players/Mago/",       14, 8, 8, 6.0f, 10.0f, 12.0f, 0.4f },
+    { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 0.9f }, // sprite provisório do arqueiro
 };
 
 //------------------ Helpers gerais ------------------
@@ -191,6 +192,234 @@ AnimadorJogador gAnim;
 Camera2D gCam{};
 bool gVerDebugColisores=false;
 
+struct Projectile {
+    Vector2 position;
+    Vector2 velocity;
+    float damage;
+    float life;
+};
+
+struct XpGem {
+    Vector2 position;
+    int value;
+};
+
+std::vector<Projectile> gProjectiles;
+std::vector<XpGem> gXpGems;
+float gSpawnTimer = 0.0f;
+float gAttackTimer = 0.0f;
+float gBladeTimer = 0.0f;
+float gLightningTimer = 0.0f;
+float gNovaTimer = 0.0f;
+float gLightningFlash = 0.0f;
+float gNovaFlash = 0.0f;
+Vector2 gLightningPosition{};
+
+static Vector2 PlayerCenter(){
+    return { gHitbox.x + gHitbox.width * 0.5f, gHitbox.y + gHitbox.height * 0.5f };
+}
+
+static const char* UpgradeName(UpgradeType upgrade){
+    switch (upgrade){
+        case UPGRADE_DAMAGE:           return "+25% Dano";
+        case UPGRADE_ATTACK_SPEED:     return "+20% Velocidade de ataque";
+        case UPGRADE_MOVE_SPEED:       return "+12% Velocidade de movimento";
+        case UPGRADE_MAX_HP:           return "+25 Vida maxima e cura";
+        case UPGRADE_EXTRA_PROJECTILE: return "+1 Projetil por ataque";
+        case UPGRADE_PICKUP_RADIUS:    return "+35 Raio para apanhar XP";
+        case UPGRADE_ORBITAL_BLADES:   return "Laminas orbitais";
+        case UPGRADE_LIGHTNING:        return "Raio celeste";
+        case UPGRADE_NOVA:             return "Nova explosiva";
+    }
+    return "Melhoria";
+}
+
+static const char* RarityName(Rarity rarity){
+    static const char* names[] = { "COMUM", "INCOMUM", "RARO", "SUPER RARO", "LENDARIO" };
+    return names[rarity];
+}
+
+static Color RarityColor(Rarity rarity){
+    static const Color colors[] = { LIGHTGRAY, LIME, SKYBLUE, VIOLET, GOLD };
+    return colors[rarity];
+}
+
+static float RarityPower(Rarity rarity){
+    static const float power[] = { 1.0f, 1.35f, 1.75f, 2.25f, 3.0f };
+    return power[rarity];
+}
+
+static Rarity RollRarity(){
+    const int roll = GetRandomValue(1, 100);
+    if (roll <= 50) return COMMON;
+    if (roll <= 77) return UNCOMMON;
+    if (roll <= 91) return RARE;
+    if (roll <= 98) return SUPER_RARE;
+    return LEGENDARY;
+}
+
+static void GenerateUpgradeOffers(GameState& G){
+    for (int i=0; i<3; ++i){
+        UpgradeType offer;
+        bool duplicate;
+        do {
+            offer = static_cast<UpgradeType>(GetRandomValue(0, UPGRADE_NOVA));
+            duplicate = false;
+            for (int j=0; j<i; ++j) if (G.run.offers[j] == offer) duplicate = true;
+        } while (duplicate);
+        G.run.offers[i] = offer;
+        G.run.offerRarities[i] = RollRarity();
+    }
+}
+
+static void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
+    const float power = RarityPower(rarity);
+    switch (upgrade){
+        case UPGRADE_DAMAGE:           G.run.damageMultiplier *= 1.0f + 0.25f * power; break;
+        case UPGRADE_ATTACK_SPEED:     G.run.attackCooldownMultiplier *= std::max(0.35f, 1.0f - 0.16f * power); break;
+        case UPGRADE_MOVE_SPEED:       G.run.moveSpeedMultiplier *= 1.0f + 0.10f * power; break;
+        case UPGRADE_MAX_HP:
+            G.stats.maxHP += (int)(25 * power);
+            G.stats.hp = std::min(G.stats.maxHP, G.stats.hp + (int)(25 * power));
+            break;
+        case UPGRADE_EXTRA_PROJECTILE: G.run.extraProjectiles += (rarity >= SUPER_RARE) ? 2 : 1; break;
+        case UPGRADE_PICKUP_RADIUS:    G.run.pickupRadius += 35.0f * power; break;
+        case UPGRADE_ORBITAL_BLADES:   G.run.bladeLevel += (rarity >= RARE) ? 2 : 1; break;
+        case UPGRADE_LIGHTNING:        G.run.lightningLevel += (rarity >= RARE) ? 2 : 1; break;
+        case UPGRADE_NOVA:             G.run.novaLevel += (rarity >= RARE) ? 2 : 1; break;
+    }
+}
+
+static void AddExperience(GameState& G, int amount){
+    G.run.xp += amount;
+    if (G.run.xp >= G.run.xpToNextLevel){
+        G.run.xp -= G.run.xpToNextLevel;
+        ++G.run.level;
+        G.run.xpToNextLevel = ((int)std::ceil((G.run.xpToNextLevel * 1.28f + 4.0f) / 5.0f)) * 5;
+        G.run.choosingUpgrade = true;
+        GenerateUpgradeOffers(G);
+    }
+}
+
+static void SpawnEnemy(GameState& G){
+    const float worldW = (float)gMapaW * gTileW;
+    const float worldH = (float)gMapaH * gTileH;
+    const Vector2 player = PlayerCenter();
+    const float angle = (float)GetRandomValue(0, 628) / 100.0f;
+    const float distance = (float)GetRandomValue(540, 700);
+    Vector2 position = { player.x + std::cos(angle) * distance, player.y + std::sin(angle) * distance };
+    position.x = Clamp(position.x, 16.0f, worldW - 16.0f);
+    position.y = Clamp(position.y, 16.0f, worldH - 16.0f);
+
+    EnemyKind kind = EnemyKind::SLIME;
+    const int tier = G.run.level / 5;
+    if (tier >= 3 && GetRandomValue(0, 99) < 20) kind = EnemyKind::SKELETON;
+    else if (tier >= 1 && GetRandomValue(0, 99) < 35) kind = EnemyKind::GOBLIN;
+    Enemies_Spawn(kind, position, 1.0f + tier * 0.40f);
+}
+
+static void UpdateSpawning(GameState& G, float dt){
+    gSpawnTimer -= dt;
+    const int tier = G.run.level / 5;
+    const float interval = std::max(0.16f, 0.85f - tier * 0.10f);
+    if (gSpawnTimer > 0.0f || Enemies_Count() >= 250) return;
+    const int amount = 1 + tier;
+    for (int i=0; i<amount; ++i) SpawnEnemy(G);
+    gSpawnTimer = interval;
+}
+
+static void UpdateWeapon(GameState& G, float dt){
+    gAttackTimer -= dt;
+    const Vector2 player = PlayerCenter();
+    if (gAttackTimer <= 0.0f){
+        Vector2 target{};
+        if (Enemies_GetNearest(player, 650.0f, target)){
+            const int projectileCount = 1 + G.run.extraProjectiles;
+            const Vector2 baseDirection = Vector2Normalize(Vector2Subtract(target, player));
+            for (int i=0; i<projectileCount; ++i){
+                const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
+                const float c = std::cos(spread), s = std::sin(spread);
+                const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
+                gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+            }
+            gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
+        }
+    }
+
+    std::vector<EnemyDrop> drops;
+    for (Projectile& projectile : gProjectiles){
+        projectile.position = Vector2Add(projectile.position, Vector2Scale(projectile.velocity, dt));
+        projectile.life -= dt;
+        for (const Rectangle& wall : gColisores){
+            if (CheckCollisionCircleRec(projectile.position, 6.0f, wall)) projectile.life = 0.0f;
+        }
+        if (Enemies_HitCircle(projectile.position, 9.0f, projectile.damage, drops, G)) projectile.life = 0.0f;
+    }
+    gProjectiles.erase(std::remove_if(gProjectiles.begin(), gProjectiles.end(), [](const Projectile& projectile){
+        return projectile.life <= 0.0f;
+    }), gProjectiles.end());
+    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+}
+
+static void UpdateAbilities(GameState& G, float dt){
+    std::vector<EnemyDrop> drops;
+    const Vector2 player = PlayerCenter();
+
+    if (G.run.bladeLevel > 0){
+        gBladeTimer -= dt;
+        if (gBladeTimer <= 0.0f){
+            const int blades = std::min(6, 1 + G.run.bladeLevel);
+            const float rotation = G.run.timeAlive * 3.5f;
+            for (int i=0; i<blades; ++i){
+                const float angle = rotation + i * 6.283185f / blades;
+                const Vector2 blade = { player.x + std::cos(angle) * 58.0f, player.y + std::sin(angle) * 58.0f };
+                Enemies_HitCircle(blade, 15.0f, 11.0f * G.run.bladeLevel * G.run.damageMultiplier, drops, G);
+            }
+            gBladeTimer = 0.38f;
+        }
+    }
+
+    if (G.run.lightningLevel > 0){
+        gLightningTimer -= dt;
+        if (gLightningTimer <= 0.0f){
+            if (Enemies_GetNearest(player, 700.0f, gLightningPosition)){
+                Enemies_HitCircle(gLightningPosition, 30.0f, 28.0f * G.run.lightningLevel * G.run.damageMultiplier, drops, G);
+                gLightningFlash = 0.16f;
+            }
+            gLightningTimer = std::max(0.45f, 2.2f - 0.10f * G.run.lightningLevel);
+        }
+    }
+
+    if (G.run.novaLevel > 0){
+        gNovaTimer -= dt;
+        if (gNovaTimer <= 0.0f){
+            Enemies_HitCircle(player, 105.0f + G.run.novaLevel * 8.0f, 19.0f * G.run.novaLevel * G.run.damageMultiplier, drops, G);
+            gNovaFlash = 0.22f;
+            gNovaTimer = std::max(0.8f, 4.5f - 0.18f * G.run.novaLevel);
+        }
+    }
+    gLightningFlash = std::max(0.0f, gLightningFlash - dt);
+    gNovaFlash = std::max(0.0f, gNovaFlash - dt);
+    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+}
+
+static void UpdateExperience(GameState& G, float dt){
+    const Vector2 player = PlayerCenter();
+    for (XpGem& gem : gXpGems){
+        Vector2 direction = Vector2Subtract(player, gem.position);
+        const float distance = Vector2Length(direction);
+        if (distance < G.run.pickupRadius && distance > 0.01f){
+            gem.position = Vector2Add(gem.position, Vector2Scale(direction, 240.0f * dt / distance));
+        }
+    }
+    for (size_t i=0; i<gXpGems.size(); ){
+        if (Vector2Distance(gXpGems[i].position, player) < 14.0f){
+            AddExperience(G, gXpGems[i].value);
+            gXpGems.erase(gXpGems.begin() + i);
+        } else ++i;
+    }
+}
+
 static void CarregarSpritesDoPlayerIndex(int selPlayer){
     const SpriteSetCfg& s = gSpriteSets[ selPlayer % 3 ];
     string pIdle = string(s.baseDir) + "IDLE.png";
@@ -234,7 +463,7 @@ void Jogo_Init(GameState& G){
         gMapa = json::parse(LerFicheiroTexto(CAMINHO_MAPA));
     } catch (const json::exception& e) {
         TraceLog(LOG_ERROR, "Falha ao carregar o mapa: %s", e.what());
-        G.screen = MENU_MAP;
+        G.screen = MENU_PLAYER;
         return;
     }
 
@@ -245,7 +474,7 @@ void Jogo_Init(GameState& G){
 
     if (gMapaW <= 0 || gMapaH <= 0 || gTileW <= 0 || gTileH <= 0 || !gMapa.contains("tilesets") || gMapa["tilesets"].empty()) {
         TraceLog(LOG_ERROR, "Mapa com dimensoes ou tilesets invalidos");
-        G.screen = MENU_MAP;
+        G.screen = MENU_PLAYER;
         return;
     }
 
@@ -265,7 +494,7 @@ void Jogo_Init(GameState& G){
 
     if (!gMapa.contains("layers") || !gMapa["layers"].is_array()) {
         TraceLog(LOG_ERROR, "Mapa sem lista valida de layers");
-        G.screen = MENU_MAP;
+        G.screen = MENU_PLAYER;
         return;
     }
 
@@ -307,35 +536,45 @@ void Jogo_Init(GameState& G){
     gCam.target = Vector2{ gHitbox.x + gHitbox.width*0.5f, gHitbox.y + gHitbox.height*0.5f };
 
     gVerDebugColisores = false;
-
-    //inimigos
-    Enemies_Unload(); // (opcional) limpa se estiveres a reiniciar
-    // kind           pos(x,y)   limites de patrulha [L, R]   dir inicial (-1/+1)
-    Enemies_Spawn(EnemyKind::SLIME,    { 120,  100 },  32, 160, +1);
-    Enemies_Spawn(EnemyKind::SLIME,    { 120,  120 },  80, 200, -1);
-    //Enemies_Spawn(EnemyKind::GOBLIN,   { 240, 120 }, 220, 360, -1);
-    //Enemies_Spawn(EnemyKind::SKELETON, { 360,  96 }, 320, 420, +1);
-    //Enemies_Spawn(EnemyKind::GOBLIN,   { 520, 200 }, 480, 600, +1);
+    G.run = RunStats{};
+    gProjectiles.clear();
+    gXpGems.clear();
+    gSpawnTimer = 0.25f;
+    gAttackTimer = 0.0f;
+    gBladeTimer = gLightningTimer = gNovaTimer = 0.0f;
+    gLightningFlash = gNovaFlash = 0.0f;
+    Enemies_Unload();
+    Enemies_Load();
 }
 
 void Jogo_Update(GameState& G, float dt){
-    // Shortcut para mudar de ecrã e toggles de debug
-    if (IsKeyPressed(KEY_P)) { G.screen = PAUSE; return; } // Vai para ecrã de pausa
+    if (G.run.choosingUpgrade){
+        for (int i=0; i<3; ++i){
+            const Rectangle card{75.0f + i * 275.0f, 280.0f, 235.0f, 155.0f};
+            if (IsKeyPressed(KEY_ONE + i) ||
+                (CheckCollisionPointRec(GetMousePosition(), card) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))){
+                ApplyUpgrade(G, G.run.offers[i], G.run.offerRarities[i]);
+                G.run.choosingUpgrade = false;
+                return;
+            }
+        }
+        return;
+    }
+
+    // Atalhos do jogo
+    if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P)) {
+        G.screen = PAUSE;
+        return;
+    }
+
     if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
-    if (IsKeyPressed(KEY_SPACE)) { G.screen = MENU_MAP; return; }
 
     auto& S = G.stats; // Referência direta às estatísticas do jogador
 
     // Intenção de correr = shift pressionado; só pode se houver stamina
     bool runIntent = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     bool podeCorrer = (S.stamina > 0);
-    float vel = (runIntent && podeCorrer) ? S.runSpeed : S.baseSpeed; // Velocidade efetiva
-
-    // Tecla de demonstração de "balão" (bubble) acima do jogador
-    // if (IsKeyPressed(KEY_E)) {
-    //     Bubble_Show("Olá! Isto é programação C++", 2.5f); // Mostra durante 2.5s
-    // }
-    //Bubble_Update(dt); // Atualiza temporizador da bubble a cada frame
+    float vel = ((runIntent && podeCorrer) ? S.runSpeed : S.baseSpeed) * G.run.moveSpeedMultiplier;
 
     // 1) Input -> deslocamento (aplica velocidade escolhida)
     Vector2 delta = CalcularDeslocamento(vel, dt);
@@ -349,12 +588,6 @@ void Jogo_Update(GameState& G, float dt){
     } else {
         S.stamina += S.staminaRegenPs * dt; // Regeneração quando não está a correr
         if (S.stamina > S.maxStamina) S.stamina = S.maxStamina; // Clamp superior
-    }
-
-    //Quando a vida chegar a 0, o jogador morre e volta ao menu de seleção de personagem
-    if (S.hp <= 0) {
-        G.screen = static_cast<decltype(G.screen)>(SCREEN_DEATH);
-        return;
     }
 
     // 2) Colisão resolvida por eixo (separa em X e Y para comportamento estável)
@@ -377,7 +610,17 @@ void Jogo_Update(GameState& G, float dt){
     gCam.target.x = (mundoW > halfW*2) ? Clamp(gCam.target.x, halfW, mundoW - halfW) : mundoW*0.5f;
     gCam.target.y = (mundoH > halfH*2) ? Clamp(gCam.target.y, halfH, mundoH - halfH) : mundoH*0.5f;
 
+    G.run.timeAlive += dt;
+    UpdateSpawning(G, dt);
     Enemies_Update(G, dt);
+    UpdateWeapon(G, dt);
+    UpdateAbilities(G, dt);
+    UpdateExperience(G, dt);
+
+    if (S.hp <= 0) {
+        G.screen = SCREEN_DEATH;
+        return;
+    }
 
 }
 
@@ -389,6 +632,23 @@ void Jogo_Draw(GameState& G){
 
     gAnim.DesenharNoCentroDoHitbox(gHitbox);
     Enemies_Draw();
+
+    for (const XpGem& gem : gXpGems) DrawCircleV(gem.position, 5.0f, SKYBLUE);
+    for (const Projectile& projectile : gProjectiles) DrawCircleV(projectile.position, 6.0f, GOLD);
+    if (gNovaFlash > 0.0f) DrawCircleLinesV(PlayerCenter(), 105.0f + G.run.novaLevel * 8.0f, Fade(VIOLET, gNovaFlash * 3.5f));
+    if (gLightningFlash > 0.0f){
+        DrawLineEx(PlayerCenter(), gLightningPosition, 3.0f, Fade(SKYBLUE, gLightningFlash * 5.0f));
+        DrawCircleV(gLightningPosition, 22.0f, Fade(SKYBLUE, gLightningFlash * 4.0f));
+    }
+    if (G.run.bladeLevel > 0){
+        const int blades = std::min(6, 1 + G.run.bladeLevel);
+        const float rotation = G.run.timeAlive * 3.5f;
+        for (int i=0; i<blades; ++i){
+            const float angle = rotation + i * 6.283185f / blades;
+            const Vector2 blade = { PlayerCenter().x + std::cos(angle) * 58.0f, PlayerCenter().y + std::sin(angle) * 58.0f };
+            DrawRectanglePro({blade.x - 10.0f, blade.y - 3.0f, 20.0f, 6.0f}, {10.0f, 3.0f}, angle * RAD2DEG, RAYWHITE);
+        }
+    }
 
     if (!gLayerOver  .is_null()) DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerOver);
 
@@ -414,12 +674,37 @@ void Jogo_Draw(GameState& G){
         DrawBar(barX, y, w, h, S.maxMana > 0 ? (float)S.mana / S.maxMana : 0.0f, BLUE); y+=20;
     }
 
-    DrawText(TextFormat("FPS: %d", GetFPS()), x, y + 6, 16, RAYWHITE);
-    DrawText("F1: colisores   P: Pausa   ESPAÇO: Menu", x, y + 28, 14, LIGHTGRAY);
+    DrawText(TextFormat("Nivel %d   XP: %d/%d", G.run.level, G.run.xp, G.run.xpToNextLevel), x, y + 6, 18, YELLOW);
+    DrawText(TextFormat("Tempo: %02d:%02d   Mortes: %d   Inimigos: %d",
+        (int)G.run.timeAlive / 60, (int)G.run.timeAlive % 60, G.run.kills, Enemies_Count()), x, y + 30, 16, RAYWHITE);
+    DrawText("F1: colisores   ESC/P: Pausa", x, y + 52, 14, LIGHTGRAY);
+
+    if (G.run.choosingUpgrade){
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.78f));
+        const char* title = "SUBISTE DE NIVEL - ESCOLHE UMA MELHORIA";
+        DrawText(title, (GetScreenWidth() - MeasureText(title, 26)) / 2, 145, 26, YELLOW);
+        for (int i=0; i<3; ++i){
+            const int cardW = 235, cardH = 155;
+            const int cardX = 75 + i * 275;
+            const int cardY = 280;
+            DrawRectangle(cardX, cardY, cardW, cardH, Fade(DARKBLUE, 0.95f));
+            const Rectangle card{(float)cardX, (float)cardY, (float)cardW, (float)cardH};
+            const bool hover = CheckCollisionPointRec(GetMousePosition(), card);
+            DrawRectangleLinesEx(card, hover ? 5.0f : 3.0f, RarityColor(G.run.offerRarities[i]));
+            DrawText(TextFormat("[%d]", i + 1), cardX + 18, cardY + 18, 30, RAYWHITE);
+            DrawText(RarityName(G.run.offerRarities[i]), cardX + 58, cardY + 25, 16, RarityColor(G.run.offerRarities[i]));
+            DrawText(UpgradeName(G.run.offers[i]), cardX + 18, cardY + 80, 18, WHITE);
+        }
+    }
 }
 
 void Jogo_Unload(GameState& G){
     Enemies_Unload();
+    gProjectiles.clear();
+    gXpGems.clear();
+    gSpawnTimer = 0.0f;
+    gAttackTimer = 0.0f;
+    gBladeTimer = gLightningTimer = gNovaTimer = 0.0f;
     gAnim.Libertar();
     if (gAtlas.id) { UnloadTexture(gAtlas); gAtlas.id = 0; }
     gMapa = json();

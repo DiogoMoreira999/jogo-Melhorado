@@ -1,17 +1,82 @@
 #include "menu_player.h"
+#include "jogo.h"
 #include "raylib.h"
 
-static const char* nomes[] = {"Cavaleiro","Mago","Arqueiro"};
+namespace {
+const char* kNames[] = {"Cavaleiro", "Mago", "Arqueiro"};
+const char* kDescriptions[] = {"Muita vida e armadura", "Ataques fortes e mana", "Rapido e agil"};
+const char* kIdlePaths[] = {
+    "assets/players/cavaleiro/IDLE.png",
+    "assets/players/Mago/IDLE.png",
+    nullptr
+};
+Texture2D gPreviews[3]{};
+bool gLoaded = false;
+
+void LoadPreviews(){
+    if (gLoaded) return;
+    for (int i=0; i<3; ++i) {
+        if (kIdlePaths[i]) {
+            gPreviews[i] = LoadTexture(kIdlePaths[i]);
+            if (gPreviews[i].id) SetTextureFilter(gPreviews[i], TEXTURE_FILTER_POINT);
+        }
+    }
+    gLoaded = true;
+}
+
+Rectangle Card(int index){ return { 80.0f + index * 280.0f, 215.0f, 240.0f, 350.0f }; }
+bool Clicked(Rectangle rectangle){ return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON); }
+}
 
 void MenuPlayer_Update(GameState& G, float){
+    LoadPreviews();
+    for (int i=0; i<3; ++i) if (Clicked(Card(i))) G.selPlayer = i;
+
     if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 3;
     if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 2) % 3;
-    if (IsKeyPressed(KEY_ENTER)) G.screen = MENU_MAP;
-    if (IsKeyPressed(KEY_ESCAPE)) CloseWindow();
+
+    const Rectangle startButton{330, 640, 240, 62};
+    if (Clicked(startButton) || IsKeyPressed(KEY_ENTER)) {
+        if (G.jogoInicializado) Jogo_Unload(G);
+        Jogo_Init(G);
+        G.jogoInicializado = true;
+        G.screen = JOGO;
+    }
+    if (IsKeyPressed(KEY_ESCAPE)) G.screen = MENU_MAIN;
 }
 
 void MenuPlayer_Draw(GameState& G){
-    ClearBackground(DARKBLUE);
-    DrawText("Escolhe o PLAYER (← → ENTER)", 30, 40, 15, RAYWHITE);
-    DrawText(TextFormat("Selecionado: %s", nomes[G.selPlayer]), 30, 80, 20, YELLOW);
+    LoadPreviews();
+    ClearBackground(Color{13, 24, 46, 255});
+    const char* title = "ESCOLHE O TEU PERSONAGEM";
+    DrawText(title, (GetScreenWidth() - MeasureText(title, 34))/2, 70, 34, RAYWHITE);
+    DrawText("Clica num personagem e depois em Jogar", 290, 120, 19, LIGHTGRAY);
+
+    for (int i=0; i<3; ++i){
+        const Rectangle card = Card(i);
+        const bool hover = CheckCollisionPointRec(GetMousePosition(), card);
+        const bool selected = G.selPlayer == i;
+        DrawRectangleRec(card, selected ? Color{38, 76, 130, 255} : Color{24, 42, 73, 255});
+        DrawRectangleLinesEx(card, selected ? 4.0f : 2.0f, selected ? GOLD : (hover ? SKYBLUE : DARKGRAY));
+        DrawText(kNames[i], (int)(card.x + (card.width - MeasureText(kNames[i], 25))*0.5f), (int)card.y + 20, 25, selected ? GOLD : RAYWHITE);
+
+        if (gPreviews[i].id){
+            const int frameW = gPreviews[i].width / (i == 0 ? 14 : 14);
+            const Rectangle source{0, 0, (float)frameW, (float)gPreviews[i].height};
+            const float scale = i == 1 ? 2.2f : 1.65f;
+            const float drawW = frameW * scale, drawH = gPreviews[i].height * scale;
+            DrawTexturePro(gPreviews[i], source, {card.x + (card.width-drawW)*0.5f, card.y + 75, drawW, drawH}, {0,0}, 0, WHITE);
+        } else {
+            DrawCircle((int)(card.x + card.width*0.5f), (int)card.y + 165, 52, Fade(LIGHTGRAY, 0.35f));
+            DrawText("EM BREVE", (int)card.x + 60, (int)card.y + 235, 16, LIGHTGRAY);
+        }
+        DrawText(kDescriptions[i], (int)card.x + 18, (int)card.y + 295, 16, LIGHTGRAY);
+    }
+
+    const Rectangle startButton{330, 640, 240, 62};
+    const bool hover = CheckCollisionPointRec(GetMousePosition(), startButton);
+    DrawRectangleRec(startButton, hover ? Color{58, 124, 82, 255} : Color{35, 92, 59, 255});
+    DrawRectangleLinesEx(startButton, 3.0f, GOLD);
+    DrawText("JOGAR", 405, 657, 27, RAYWHITE);
+    DrawText("ESC: voltar", 20, 755, 16, LIGHTGRAY);
 }

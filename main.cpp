@@ -6,9 +6,12 @@
 #include "src/jogo.h"
 #include "src/options.h"
 #include "src/death_screen.h"
+#include "src/menu_main.h"
 
 int main(){
+  SetConfigFlags(FLAG_FULLSCREEN_MODE);
   InitWindow(900, 800, "Jogo");
+  SetExitKey(KEY_NULL);  // Impede o ESC de fechar o jogo
   SetTargetFPS(60);
   
   GameState G;
@@ -18,6 +21,7 @@ int main(){
 
     // UPDATE
     switch(G.screen){
+      case MENU_MAIN:     MenuMain_Update(G, dt);     break;
       case MENU_PLAYER:   MenuPlayer_Update(G, dt);   break;
       case MENU_MAP:      MenuMap_Update(G, dt);      break;
       case JOGO:          Jogo_Update(G, dt);         break;
@@ -30,6 +34,7 @@ int main(){
     // DRAW
     BeginDrawing(); ClearBackground(BLACK);
     switch(G.screen){
+      case MENU_MAIN:     MenuMain_Draw(G);             break;
       case MENU_PLAYER:   MenuPlayer_Draw(G);           break;
       case MENU_MAP:      MenuMap_Draw(G);              break;
       case JOGO:          Jogo_Draw(G);                 break;
