@@ -11,7 +11,6 @@ extern Camera2D gCam;
 extern std::vector<Rectangle> gColisores;
 extern void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
 
-namespace {
 struct EnemyConfig {
     float hp;
     float speed;
@@ -50,7 +49,6 @@ bool Intersects(const Rectangle& a, const Rectangle& b) {
 
 Vector2 Center(const Rectangle& r) {
     return { r.x + r.width * 0.5f, r.y + r.height * 0.5f };
-}
 }
 
 // A textura do slime é carregada uma só vez e partilhada por todos os inimigos.
@@ -138,7 +136,7 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
 int Enemies_Count() { return (int)gEnemies.size(); }
 
 void Enemies_Draw() {
-    // A animação alterna entre os quatro frames da tira WALK.png.
+    // A animação alterna entre os quatro frames do sprite WALK.png.
     const int frameCount = 4;
     const int frameWidth = gSlimeTexture.id ? gSlimeTexture.width / frameCount : 0;
     const int frame = (int)(gAnimationTime * 7.0f) % frameCount;

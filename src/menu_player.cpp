@@ -9,7 +9,7 @@ const char* kDescriptions[] = {"Muita vida e armadura", "Ataques fortes e mana",
 const char* kIdlePaths[] = {
     "assets/players/cavaleiro/IDLE.png",
     "assets/players/Mago/IDLE.png",
-    nullptr
+    //nullptr
 };
 Texture2D gPreviews[3]{}; // Texturas usadas nas pré-visualizações do menu.
 bool gLoaded = false;

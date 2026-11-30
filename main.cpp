@@ -10,7 +10,7 @@
 
 int main(){
   // Esta flag tem de ser definida antes da janela para o jogo iniciar em ecrã inteiro.
-  SetConfigFlags(FLAG_FULLSCREEN_MODE);
+  //SetConfigFlags(FLAG_FULLSCREEN_MODE);
   InitWindow(900, 800, "Jogo");
   // O ESC é usado pela pausa, por isso não deve fechar a janela automaticamente.
   SetExitKey(KEY_NULL);
