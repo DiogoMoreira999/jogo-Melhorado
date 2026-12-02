@@ -37,8 +37,8 @@ struct SpriteSetCfg {
 
 static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 1.0f },
-    { "assets/players/Mago/",       14, 8, 8, 6.0f, 10.0f, 12.0f, 0.4f },
-    { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 0.9f }, // sprite provisório do arqueiro
+    { "assets/players/mago/", 14, 8, 9, 6.0f, 10.0f, 12.0f, 0.4f },
+    { "assets/players/Arqueiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 0.9f },
 };
 
 //------------------ Helpers gerais ------------------
