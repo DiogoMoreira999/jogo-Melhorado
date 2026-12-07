@@ -10,7 +10,6 @@ extern Rectangle gHitbox;
 extern Camera2D gCam;
 extern std::vector<Rectangle> gColisores;
 extern void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
-bool gVerDebugColisores=false;
 
 struct EnemyConfig {
     float hp;
@@ -76,9 +75,6 @@ void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
 }
 
 void Enemies_Update(GameState& G, float dt) {
-
-    if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
-
     gAnimationTime += dt;
     const Vector2 player = Center(gHitbox);
     for (Enemy& enemy : gEnemies) {
@@ -87,7 +83,7 @@ void Enemies_Update(GameState& G, float dt) {
         const float length = Vector2Length(direction);
         if (length > 0.01f) direction = Vector2Scale(direction, 1.0f / length);
 
-        // Todos os inimigos caminham diretamente até ao jogador, no estilo Vampire Survivors.
+        // Todos os inimigos caminham diretamente até ao jogador, mas não atravessam paredes.
         const Vector2 movement = Vector2Scale(direction, enemy.speed * dt);
         ResolverEixo(enemy.hit, movement.x, 0.0f, gColisores);
         ResolverEixo(enemy.hit, 0.0f, movement.y, gColisores);
@@ -155,13 +151,6 @@ void Enemies_Draw() {
             { enemy.hit.x - 6.0f, enemy.hit.y - 10.0f, enemy.hit.width + 12.0f, enemy.hit.height + 16.0f },
             { 0.0f, 0.0f }, 0.0f, enemy.tint);
     }
-
-    if (gVerDebugColisores){
-        for (const auto& c : gColisores)
-            DrawRectangleLines((int)c.x,(int)c.y,(int)c.width,(int)c.height, RED);
-        DrawRectangleLines((int)gHitbox.x,(int)gHitbox.y,(int)gHitbox.width,(int)gHitbox.height, GREEN);
-    }
-
 }
 
 void Enemies_Unload() {

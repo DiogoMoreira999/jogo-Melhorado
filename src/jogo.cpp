@@ -149,11 +149,12 @@ struct TiraAnim {
 };
 
 struct AnimadorJogador {
-    TiraAnim idle, walk, run, attack;
-    enum Estado { IDLE, WALK, RUN, ATTACK } estado = IDLE;
+    TiraAnim idle, walk, run, attack, hurt;
+    enum Estado { IDLE, WALK, RUN, ATTACK, HURT } estado = IDLE;
     bool inverterX=false;
     float escala = 1.0f;
     bool ataqueEmCurso=false;
+    bool danoEmCurso=false;
 
     int FrameW() const { return idle.frameW ? idle.frameW : (walk.frameW ? walk.frameW : (run.frameW ? run.frameW : attack.frameW)); }
     int FrameH() const { return idle.frameH ? idle.frameH : (walk.frameH ? walk.frameH : (run.frameH ? run.frameH : attack.frameH)); }
@@ -164,20 +165,31 @@ struct AnimadorJogador {
         bool aMover = (velPxFrame.x != 0.0f || velPxFrame.y != 0.0f);
 
         const Estado movimento = !aMover ? IDLE : isRunning ? RUN : WALK;
-        if (IsKeyPressed(KEY_SPACE) && attack.tex.id){
-            ataqueEmCurso = true;
-            attack.frameAtual = 0;
-            attack.tempo = 0.0f;
+        if (danoEmCurso){
+            estado = HURT;
+            if (hurt.Atualizar(dt, true, false)) danoEmCurso = false;
+        } else {
+            if (IsKeyPressed(KEY_SPACE) && attack.tex.id){
+                ataqueEmCurso = true;
+                attack.frameAtual = 0;
+                attack.tempo = 0.0f;
+            }
+            estado = ataqueEmCurso ? ATTACK : movimento;
+            if (ataqueEmCurso && attack.Atualizar(dt, true, false)) ataqueEmCurso = false;
         }
-        estado = ataqueEmCurso ? ATTACK : movimento;
 
         idle.Atualizar(dt, estado==IDLE);
         walk.Atualizar(dt, estado==WALK);
         run .Atualizar(dt, estado==RUN );
-        if (ataqueEmCurso && attack.Atualizar(dt, true, false)) ataqueEmCurso = false;
+    }
+    void IniciarHurt(){
+        if (!hurt.tex.id) return;
+        danoEmCurso = true;
+        hurt.frameAtual = 0;
+        hurt.tempo = 0.0f;
     }
     void DesenharNoCentroDoHitbox(const Rectangle& hit) const {
-        const TiraAnim* a = (estado==ATTACK) ? &attack : (estado==RUN) ? &run : (estado==WALK) ? &walk : &idle;
+        const TiraAnim* a = (estado==HURT) ? &hurt : (estado==ATTACK) ? &attack : (estado==RUN) ? &run : (estado==WALK) ? &walk : &idle;
         const float drawW = a->frameW * escala;
         const float drawH = a->frameH * escala;
         const float drawX = hit.x + (hit.width - drawW) * 0.5f;
@@ -186,7 +198,7 @@ struct AnimadorJogador {
                     Rectangle{ drawX, drawY, drawW, drawH },
                     Vector2{0,0}, 0.0f, WHITE);
     }
-    void Libertar(){ idle.Libertar(); walk.Libertar(); run.Libertar(); attack.Libertar(); ataqueEmCurso=false; }
+    void Libertar(){ idle.Libertar(); walk.Libertar(); run.Libertar(); attack.Libertar(); hurt.Libertar(); ataqueEmCurso=false; danoEmCurso=false; }
 };
 
 //------------------ Estado privado (globais ao módulo) ------------------
@@ -464,6 +476,8 @@ static void CarregarSpritesDoPlayerIndex(int selPlayer){
     if (selPlayer == CAVALEIRO && s.attackCols > 1){
         const string pAttack = string(s.baseDir) + "ATTACK 1.png";
         gAnim.attack.Carregar(pAttack.c_str(), s.attackCols, s.attackFps);
+        const string pHurt = string(s.baseDir) + "HURT.png";
+        if (FileExists(pHurt.c_str())) gAnim.hurt.Carregar(pHurt.c_str(), 8, 12.0f);
     }
 }
 
@@ -646,9 +660,6 @@ void Jogo_Update(GameState& G, float dt){
     gHitbox.x = Clamp(gHitbox.x, 0.0f, mundoW - gHitbox.width);
     gHitbox.y = Clamp(gHitbox.y, 0.0f, mundoH - gHitbox.height);
 
-    // 4) Atualiza animação segundo o delta aplicado (usa delta em px/frame)
-    gAnim.Atualizar(dt, delta, isRunning);
-
     // 5) Câmara segue o centro do hitbox com limites para não mostrar "fora do mapa"
     const float halfW = (float)GetScreenWidth()  * 0.5f / gCam.zoom;
     const float halfH = (float)GetScreenHeight() * 0.5f / gCam.zoom;
@@ -658,7 +669,11 @@ void Jogo_Update(GameState& G, float dt){
 
     G.run.timeAlive += dt;
     UpdateSpawning(G, dt);
+    const int hpAntesDoContato = S.hp;
     Enemies_Update(G, dt);
+    if (S.hp < hpAntesDoContato) gAnim.IniciarHurt();
+    // Atualiza depois do contato para o estado HURT começar no mesmo frame do dano.
+    gAnim.Atualizar(dt, delta, isRunning);
     UpdateWeapon(G, dt);
     UpdateAbilities(G, dt);
     UpdateExperience(G, dt);
