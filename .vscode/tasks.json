@@ -15,25 +15,25 @@
                 "command": "C:/raylib/w64devkit/bin/mingw32-make.exe",
                 "args": [
                     "RAYLIB_PATH=C:/raylib/raylib",
-                    "PROJECT_NAME=${fileBasenameNoExtension}",
-                        "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp src/player.cpp",
+                    "PROJECT_NAME=jogo",
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp",
                     "BUILD_MODE=DEBUG"
                 ]
             },
             "osx": {
                 "args": [
-                    "PROJECT_NAME=${fileBasenameNoExtension}",
-                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp src/player.cpp",
+                    "PROJECT_NAME=jogo",
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp",
                     "BUILD_MODE=DEBUG"
                 ]
             },
             "linux": {
                 "args": [
-                    "PROJECT_NAME=${fileBasenameNoExtension}",
+                    "PROJECT_NAME=jogo",
                     "DESTDIR=/home/linuxbrew/.linuxbrew",
                     "RAYLIB_LIBTYPE=SHARED",
                     "EXAMPLE_RUNTIME_PATH=/home/linuxbrew/.linuxbrew/lib",
-                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp src/player.cpp",
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp",
                     "BUILD_MODE=DEBUG"
                 ]
             },
@@ -56,23 +56,23 @@
                 "command": "C:/raylib/w64devkit/bin/mingw32-make.exe",
                 "args": [
                     "RAYLIB_PATH=C:/raylib/raylib",
-                    "PROJECT_NAME=${fileBasenameNoExtension}",
-                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp src/player.cpp"
+                    "PROJECT_NAME=jogo",
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp"
                 ]
             },
             "osx": {
                 "args": [
-                    "PROJECT_NAME=${fileBasenameNoExtension}",
-                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp src/player.cpp"
+                    "PROJECT_NAME=jogo",
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp"
                 ]
             },
             "linux": {
                 "args": [
-                    "PROJECT_NAME=${fileBasenameNoExtension}",
+                    "PROJECT_NAME=jogo",
                     "DESTDIR=/home/linuxbrew/.linuxbrew",
                     "RAYLIB_LIBTYPE=SHARED",
                     "EXAMPLE_RUNTIME_PATH=/home/linuxbrew/.linuxbrew/lib",
-                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp src/player.cpp"
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp"
                 ]
             },
             "problemMatcher": [

@@ -15,6 +15,7 @@ struct PlayerStats {
 };
 
 struct EnemyStats {
+  int   hp;            // pontos de vida
   int   damage;        // dano por contacto (subtraído ao HP do player por “toque” válido)
   float patrolSpeed;   // velocidade em patrulha (px/s) — movimento só no eixo X
   float chaseSpeed;    // velocidade em perseguição (px/s) — direção normalizada para o player
@@ -80,5 +81,6 @@ struct GameState {
     int selMap = 0;
     bool jogoInicializado = false;
     PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
+    EnemyStats enemyStats{}; // por valor; começa zerado até o mapa definir os stats dos inimigos
     RunStats run{};
 };

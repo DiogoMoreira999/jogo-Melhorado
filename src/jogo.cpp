@@ -30,15 +30,15 @@ static const char* NomeClasse(int idx){
 //------------------ CONFIG sprites ------------------
 struct SpriteSetCfg {
     const char* baseDir; // "assets/players/cavaleiro/", "mago/", "arqueiro/"
-    int idleCols, walkCols, runCols;
-    float idleFps, walkFps, runFps;
+    int idleCols, walkCols, runCols, attackCols;
+    float idleFps, walkFps, runFps, attackFps;
     float escala;
 };
 
 static const SpriteSetCfg gSpriteSets[] = {
-    { "assets/players/cavaleiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 1.0f },
-    { "assets/players/mago/", 14, 8, 9, 6.0f, 10.0f, 12.0f, 0.4f },
-    { "assets/players/Arqueiro/",  14, 8, 8, 6.0f, 10.0f, 12.0f, 0.9f },
+    { "assets/players/cavaleiro/",  14, 8, 8, 8, 6.0f, 10.0f, 12.0f, 12.0f, 1.0f },
+    { "assets/players/mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
+    { "assets/players/Arqueiro/",  14, 8, 8, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.9f },
 };
 
 //------------------ Helpers gerais ------------------
@@ -129,10 +129,16 @@ struct TiraAnim {
         durFrame = (fps>0.0f) ? 1.0f/fps : 999999.0f;
         frameAtual=0; tempo=0.0f;
     }
-    void Atualizar(float dt, bool tocar){
-        if (!tocar || durFrame>=999999.0f){ frameAtual=0; tempo=0.0f; return; }
+    bool Atualizar(float dt, bool tocar, bool repetir=true){
+        if (!tocar || durFrame>=999999.0f){ frameAtual=0; tempo=0.0f; return false; }
         tempo += dt;
-        while (tempo>=durFrame){ tempo-=durFrame; frameAtual=(frameAtual+1)%colunas; }
+        while (tempo>=durFrame){
+            tempo-=durFrame;
+            if (frameAtual + 1 < colunas) ++frameAtual;
+            else if (repetir) frameAtual=0;
+            else return true;
+        }
+        return false;
     }
     Rectangle ObterSrc(bool inverterX=false) const {
         Rectangle r{ (float)(frameAtual*frameW), 0, (float)frameW, (float)frameH };
@@ -143,28 +149,35 @@ struct TiraAnim {
 };
 
 struct AnimadorJogador {
-    TiraAnim idle, walk, run;
-    enum Estado { IDLE, WALK, RUN } estado = IDLE;
+    TiraAnim idle, walk, run, attack;
+    enum Estado { IDLE, WALK, RUN, ATTACK } estado = IDLE;
     bool inverterX=false;
     float escala = 1.0f;
+    bool ataqueEmCurso=false;
 
-    int FrameW() const { return idle.frameW ? idle.frameW : (walk.frameW ? walk.frameW : run.frameW); }
-    int FrameH() const { return idle.frameH ? idle.frameH : (walk.frameH ? walk.frameH : run.frameH); }
+    int FrameW() const { return idle.frameW ? idle.frameW : (walk.frameW ? walk.frameW : (run.frameW ? run.frameW : attack.frameW)); }
+    int FrameH() const { return idle.frameH ? idle.frameH : (walk.frameH ? walk.frameH : (run.frameH ? run.frameH : attack.frameH)); }
 
     void Atualizar(float dt, Vector2 velPxFrame, bool isRunning){
         if (velPxFrame.x != 0) inverterX = (velPxFrame.x < 0);
 
         bool aMover = (velPxFrame.x != 0.0f || velPxFrame.y != 0.0f);
-        if (!aMover) estado = IDLE;
-        else if (isRunning) estado = RUN;
-        else estado = WALK;
+
+        const Estado movimento = !aMover ? IDLE : isRunning ? RUN : WALK;
+        if (IsKeyPressed(KEY_SPACE) && attack.tex.id){
+            ataqueEmCurso = true;
+            attack.frameAtual = 0;
+            attack.tempo = 0.0f;
+        }
+        estado = ataqueEmCurso ? ATTACK : movimento;
 
         idle.Atualizar(dt, estado==IDLE);
         walk.Atualizar(dt, estado==WALK);
         run .Atualizar(dt, estado==RUN );
+        if (ataqueEmCurso && attack.Atualizar(dt, true, false)) ataqueEmCurso = false;
     }
     void DesenharNoCentroDoHitbox(const Rectangle& hit) const {
-        const TiraAnim* a = (estado==RUN) ? &run : (estado==WALK) ? &walk : &idle;
+        const TiraAnim* a = (estado==ATTACK) ? &attack : (estado==RUN) ? &run : (estado==WALK) ? &walk : &idle;
         const float drawW = a->frameW * escala;
         const float drawH = a->frameH * escala;
         const float drawX = hit.x + (hit.width - drawW) * 0.5f;
@@ -173,7 +186,7 @@ struct AnimadorJogador {
                     Rectangle{ drawX, drawY, drawW, drawH },
                     Vector2{0,0}, 0.0f, WHITE);
     }
-    void Libertar(){ idle.Libertar(); walk.Libertar(); run.Libertar(); }
+    void Libertar(){ idle.Libertar(); walk.Libertar(); run.Libertar(); attack.Libertar(); ataqueEmCurso=false; }
 };
 
 //------------------ Estado privado (globais ao módulo) ------------------
@@ -272,7 +285,7 @@ static void GenerateUpgradeOffers(GameState& G){
         bool duplicate;
         do {
             offer = static_cast<UpgradeType>(GetRandomValue(0, UPGRADE_NOVA));
-            duplicate = false;
+            duplicate = G.selPlayer == CAVALEIRO && offer == UPGRADE_EXTRA_PROJECTILE;
             for (int j=0; j<i; ++j) if (G.run.offers[j] == offer) duplicate = true;
         } while (duplicate);
         G.run.offers[i] = offer;
@@ -341,21 +354,23 @@ static void UpdateSpawning(GameState& G, float dt){
 }
 
 static void UpdateWeapon(GameState& G, float dt){
-    // A arma base aponta automaticamente para o inimigo mais próximo.
-    gAttackTimer -= dt;
-    const Vector2 player = PlayerCenter();
-    if (gAttackTimer <= 0.0f){
-        Vector2 target{};
-        if (Enemies_GetNearest(player, 650.0f, target)){
-            const int projectileCount = 1 + G.run.extraProjectiles;
-            const Vector2 baseDirection = Vector2Normalize(Vector2Subtract(target, player));
-            for (int i=0; i<projectileCount; ++i){
-                const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
-                const float c = std::cos(spread), s = std::sin(spread);
-                const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
-                gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+    if(G.selPlayer != CAVALEIRO){
+        // A arma base aponta automaticamente para o inimigo mais próximo.
+        gAttackTimer -= dt;
+        const Vector2 player = PlayerCenter();
+        if (gAttackTimer <= 0.0f){
+            Vector2 target{};
+            if (Enemies_GetNearest(player, 650.0f, target)){
+                const int projectileCount = 1 + G.run.extraProjectiles;
+                const Vector2 baseDirection = Vector2Normalize(Vector2Subtract(target, player));
+                for (int i=0; i<projectileCount; ++i){
+                    const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
+                    const float c = std::cos(spread), s = std::sin(spread);
+                    const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
+                    gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+                }
+                gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
             }
-            gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
         }
     }
 
@@ -446,6 +461,10 @@ static void CarregarSpritesDoPlayerIndex(int selPlayer){
     gAnim.idle.Carregar(pIdle.c_str(), s.idleCols, s.idleFps);
     gAnim.walk.Carregar(pWalk.c_str(), s.walkCols, s.walkFps);
     gAnim.run .Carregar(pRun .c_str(), s.runCols , s.runFps );
+    if (selPlayer == CAVALEIRO && s.attackCols > 1){
+        const string pAttack = string(s.baseDir) + "ATTACK 1.png";
+        gAnim.attack.Carregar(pAttack.c_str(), s.attackCols, s.attackFps);
+    }
 }
 
 static PlayerStats BaseStatsFor( PlayerClass c){
@@ -581,6 +600,17 @@ void Jogo_Update(GameState& G, float dt){
     if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P)) {
         G.screen = PAUSE;
         return;
+    }
+
+    if(IsKeyPressed(KEY_SPACE)){
+        float raio = 50.0f;
+        int dano = 25;
+        std::vector<EnemyDrop> drops;
+        int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
+        for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+        if (n > 0){
+            G.enemyStats.hp -= dano;
+        }
     }
 
     if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
