@@ -371,7 +371,7 @@ OBJ_DIR = obj
 # Define all object files from source files
 SRC = $(call rwildcard, *.c, *.h)
 #OBJS = $(SRC:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
-OBJS ?= main.c
+OBJS ?= main.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/player.cpp src/progression.cpp src/combat.cpp src/camera.cpp src/game_ui.cpp src/map.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp
 
 # For Android platform we call a custom Makefile.Android
 ifeq ($(PLATFORM),PLATFORM_ANDROID)
