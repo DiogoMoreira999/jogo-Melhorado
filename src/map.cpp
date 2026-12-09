@@ -2,6 +2,7 @@
 #include "raylib.h"
 #include <algorithm>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 static std::string LerFicheiroTexto(const char* caminho) {
