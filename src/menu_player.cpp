@@ -74,9 +74,6 @@ void MenuPlayer_Draw(GameState& G){
             const float scale = i == 1 ? 2.2f : 1.65f;
             const float drawW = frameW * scale, drawH = gPreviews[i].height * scale;
             DrawTexturePro(gPreviews[i], source, {card.x + (card.width-drawW)*0.5f, card.y + 75, drawW, drawH}, {0,0}, 0, WHITE);
-        } else {
-            DrawCircle((int)(card.x + card.width*0.5f), (int)card.y + 165, 52, Fade(LIGHTGRAY, 0.35f));
-            DrawText("EM BREVE", (int)card.x + 60, (int)card.y + 235, 16, LIGHTGRAY);
         }
         DrawText(kDescriptions[i], (int)card.x + 18, (int)card.y + 295, 16, LIGHTGRAY);
     }
