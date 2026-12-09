@@ -25,8 +25,7 @@ struct EnemyStats {
 
 enum PlayerClass {
     CAVALEIRO,
-    MAGO,
-    ARQUEIRO
+    MAGO
 };
 
 // Todas as melhorias que podem aparecer quando o jogador sobe de nível.
