@@ -1,5 +1,6 @@
 #include "jogo_internal.h"
 #include "raylib.h"
+#include "raymath.h"
 
 void Camera_Update(float mundoW, float mundoH) {
     const float halfW = (float)GetScreenWidth() * 0.5f / gCam.zoom;
