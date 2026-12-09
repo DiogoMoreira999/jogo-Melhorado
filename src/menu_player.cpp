@@ -41,9 +41,13 @@ void MenuPlayer_Update(GameState& G, float){
     const Rectangle startButton{330, 640, 240, 62};
     if (Clicked(startButton) || IsKeyPressed(KEY_ENTER)) {
         if (G.jogoInicializado) Jogo_Unload(G);
-        Jogo_Init(G);
-        G.jogoInicializado = true;
-        G.screen = JOGO;
+        if (Jogo_Init(G)) {
+            G.jogoInicializado = true;
+            G.screen = JOGO;
+        } else {
+            G.jogoInicializado = false;
+            G.screen = MENU_PLAYER;
+        }
     }
     if (IsKeyPressed(KEY_ESCAPE)) G.screen = MENU_MAIN;
 }
