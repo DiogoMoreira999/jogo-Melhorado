@@ -2,11 +2,13 @@
 #include "jogo.h"
 #include "raylib.h"
 
-const char* mapas[] = {"Floresta","Castelo","Caverna"};
+// Apenas existe um mapa disponível no projeto.
+static const char* MAPA_DISPONIVEL = "Floresta";
 
 void MenuMap_Update(GameState& G, float){
-    if (IsKeyPressed(KEY_RIGHT))     G.selMap = (G.selMap + 1) % 3;
-    if (IsKeyPressed(KEY_LEFT ))     G.selMap = (G.selMap + 2) % 3;
+    // Não há outros mapas para selecionar; mantém o índice válido.
+    G.selMap = 0;
+
     if (IsKeyPressed(KEY_SPACE)) G.screen = MENU_PLAYER;
 
     if (IsKeyPressed(KEY_ENTER)) {
@@ -19,7 +21,7 @@ void MenuMap_Update(GameState& G, float){
 
 void MenuMap_Draw(GameState& G){
     ClearBackground(DARKGREEN);
-    DrawText("Escolhe o MAPA (← → ENTER; BACKSPACE volta)", 12, 40, 15, RAYWHITE);
-    DrawText(TextFormat("Mapa: %s", mapas[G.selMap]), 30, 80, 20, YELLOW);
-    DrawText("Pressione ESPAÇO para voltar ao menu do jogador", 20, 760, 20, RAYWHITE);
+    DrawText("MAPA DISPONIVEL", 12, 40, 20, RAYWHITE);
+    DrawText(TextFormat("Mapa: %s", MAPA_DISPONIVEL), 30, 80, 24, YELLOW);
+    DrawText("Pressione ENTER para jogar ou ESPACO para voltar", 20, 760, 18, RAYWHITE);
 }
