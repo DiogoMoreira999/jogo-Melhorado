@@ -1,6 +1,7 @@
 #include "jogo_internal.h"
 #include "enemies.h"
 #include "raylib.h"
+#include "raymath.h"
 #include <cmath>
 
 static void DrawBar(int x,int y,int w,int h,float pct, Color fill){
