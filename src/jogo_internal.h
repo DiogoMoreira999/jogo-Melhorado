@@ -139,3 +139,9 @@ void UpdateAbilities(GameState& G, float dt);
 void UpdateExperience(GameState& G, float dt);
 void Camera_Update(float worldW, float worldH);
 void GameUI_Draw(GameState& G);
+
+bool Map_Load();
+void Map_Unload();
+void Map_DrawGround();
+void Map_DrawDecor();
+void Map_DrawOver();
