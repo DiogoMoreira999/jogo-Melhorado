@@ -32,7 +32,7 @@ struct SpriteSetCfg {
 
 static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/cavaleiro/",  14, 8, 8, 8, 6.0f, 10.0f, 12.0f, 12.0f, 1.0f },
-    { "assets/players/mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
+    { "assets/players/Mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
 };
 
 //------------------ Helpers gerais ------------------
@@ -116,6 +116,10 @@ struct TiraAnim {
 
     void Carregar(const char* caminho, int COLUNAS, float fps){
         tex = LoadTexture(caminho);
+        if (!tex.id) {
+            TraceLog(LOG_ERROR, "Falha ao carregar sprite: %s", caminho);
+            return;
+        }
         SetTextureFilter(tex, TEXTURE_FILTER_POINT);
         colunas = COLUNAS;
         frameW  = tex.width  / colunas;
@@ -382,13 +386,45 @@ static void UpdateWeapon(GameState& G, float dt){
 
     std::vector<EnemyDrop> drops;
     for (Projectile& projectile : gProjectiles){
-        projectile.position = Vector2Add(projectile.position, Vector2Scale(projectile.velocity, dt));
+        const Vector2 previous = projectile.position;
+        const Vector2 next = Vector2Add(previous, Vector2Scale(projectile.velocity, dt));
         projectile.life -= dt;
-        // As balas deixam de atravessar paredes presentes na layer "Collision" do mapa.
-        for (const Rectangle& wall : gColisores){
-            if (CheckCollisionCircleRec(projectile.position, 6.0f, wall)) projectile.life = 0.0f;
+        if (projectile.life <= 0.0f) continue;
+
+        // Percorre o trajeto em pequenos passos para não atravessar paredes/inimigos num frame.
+        const float distance = Vector2Distance(previous, next);
+        const int steps = std::max(1, (int)std::ceil(distance / 4.0f));
+        bool collision = false;
+
+        for (int step = 1; step <= steps; ++step){
+            const float t = (float)step / (float)steps;
+            const Vector2 sample = {
+                previous.x + (next.x - previous.x) * t,
+                previous.y + (next.y - previous.y) * t
+            };
+
+            bool hitWall = false;
+            for (const Rectangle& wall : gColisores){
+                if (CheckCollisionCircleRec(sample, 6.0f, wall)){
+                    hitWall = true;
+                    break;
+                }
+            }
+
+            if (hitWall){
+                projectile.life = 0.0f;
+                collision = true;
+                break;
+            }
+
+            if (Enemies_HitCircle(sample, 9.0f, projectile.damage, drops, G)){
+                projectile.life = 0.0f;
+                collision = true;
+                break;
+            }
         }
-        if (Enemies_HitCircle(projectile.position, 9.0f, projectile.damage, drops, G)) projectile.life = 0.0f;
+
+        if (!collision) projectile.position = next;
     }
     gProjectiles.erase(std::remove_if(gProjectiles.begin(), gProjectiles.end(), [](const Projectile& projectile){
         return projectile.life <= 0.0f;
@@ -457,7 +493,7 @@ static void UpdateExperience(GameState& G, float dt){
     }
 }
 
-static void CarregarSpritesDoPlayerIndex(int selPlayer){
+static bool CarregarSpritesDoPlayerIndex(int selPlayer){
     const SpriteSetCfg& s = gSpriteSets[ selPlayer % 2 ];
     string pIdle = string(s.baseDir) + "IDLE.png";
     string pWalk = string(s.baseDir) + "WALK.png";
@@ -473,6 +509,13 @@ static void CarregarSpritesDoPlayerIndex(int selPlayer){
         const string pHurt = string(s.baseDir) + "HURT.png";
         if (FileExists(pHurt.c_str())) gAnim.hurt.Carregar(pHurt.c_str(), 8, 12.0f);
     }
+
+    if (!gAnim.idle.tex.id || !gAnim.walk.tex.id || !gAnim.run.tex.id) {
+        TraceLog(LOG_ERROR, "Falha ao carregar os sprites obrigatorios do jogador (indice %d)", selPlayer);
+        gAnim.Libertar();
+        return false;
+    }
+    return true;
 }
 
 static PlayerStats BaseStatsFor( PlayerClass c){
@@ -496,7 +539,7 @@ static PlayerStats BaseStatsFor( PlayerClass c){
 }
 
 //================== Ciclo de vida do ecrã ==================
-void Jogo_Init(GameState& G){
+bool Jogo_Init(GameState& G){
 
     const char* CAMINHO_MAPA  = "assets/maps/map.json";
     const char* CAMINHO_ATLAS = "assets/tilesets/tiles.png";
@@ -505,8 +548,8 @@ void Jogo_Init(GameState& G){
         gMapa = json::parse(LerFicheiroTexto(CAMINHO_MAPA));
     } catch (const json::exception& e) {
         TraceLog(LOG_ERROR, "Falha ao carregar o mapa: %s", e.what());
-        G.screen = MENU_PLAYER;
-        return;
+        Jogo_Unload(G);
+        return false;
     }
 
     gMapaW = gMapa.value("width", 0);
@@ -516,8 +559,8 @@ void Jogo_Init(GameState& G){
 
     if (gMapaW <= 0 || gMapaH <= 0 || gTileW <= 0 || gTileH <= 0 || !gMapa.contains("tilesets") || gMapa["tilesets"].empty()) {
         TraceLog(LOG_ERROR, "Mapa com dimensoes ou tilesets invalidos");
-        G.screen = MENU_PLAYER;
-        return;
+        Jogo_Unload(G);
+        return false;
     }
 
     const auto& ts = gMapa["tilesets"][0];
@@ -526,9 +569,10 @@ void Jogo_Init(GameState& G){
     gAtlas     = LoadTexture(CAMINHO_ATLAS);
     if (gAtlas.id == 0) {
         TraceLog(LOG_ERROR, "Falha ao carregar o atlas: %s", CAMINHO_ATLAS);
-    } else {
-        SetTextureFilter(gAtlas, TEXTURE_FILTER_POINT);
+        Jogo_Unload(G);
+        return false;
     }
+    SetTextureFilter(gAtlas, TEXTURE_FILTER_POINT);
 
     gLayerGround = json();
     gLayerDecor  = json();
@@ -536,8 +580,8 @@ void Jogo_Init(GameState& G){
 
     if (!gMapa.contains("layers") || !gMapa["layers"].is_array()) {
         TraceLog(LOG_ERROR, "Mapa sem lista valida de layers");
-        G.screen = MENU_PLAYER;
-        return;
+        Jogo_Unload(G);
+        return false;
     }
 
     const auto& layers = gMapa["layers"];
@@ -561,8 +605,11 @@ void Jogo_Init(GameState& G){
         }
     }
 
-    // Animações
-    CarregarSpritesDoPlayerIndex(G.selPlayer);
+    // Animações: a partida só avança se os sprites essenciais forem carregados.
+    if (!CarregarSpritesDoPlayerIndex(G.selPlayer)) {
+        Jogo_Unload(G);
+        return false;
+    }
     PlayerClass cls = static_cast<PlayerClass>(G.selPlayer % 2);
     G.stats = BaseStatsFor(cls);
 
@@ -587,6 +634,7 @@ void Jogo_Init(GameState& G){
     gLightningFlash = gNovaFlash = 0.0f;
     Enemies_Unload();
     Enemies_Load();
+    return true;
 }
 
 void Jogo_Update(GameState& G, float dt){
@@ -753,6 +801,7 @@ void Jogo_Draw(GameState& G){
 }
 
 void Jogo_Unload(GameState& G){
+    G.jogoInicializado = false;
     Enemies_Unload();
     gProjectiles.clear();
     gXpGems.clear();
