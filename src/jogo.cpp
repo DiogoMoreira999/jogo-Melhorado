@@ -7,7 +7,6 @@
 #include "raymath.h"    // Clamp, Vector2Length, etc.
 #include "json.hpp"     // nlohmann::json (single-header)
 
-#include <fstream>
 #include <vector>
 #include <algorithm>
 #include <string>
@@ -15,29 +14,6 @@
 
 using nlohmann::json;
 using namespace std;
-
-//------------------ Helpers gerais ------------------
-static std::string LerFicheiroTexto(const char* caminho){
-    std::ifstream f(caminho);
-    return std::string((std::istreambuf_iterator<char>(f)), {});
-}
-
-static void DesenharLayerTiles(Texture2D atlas, int firstgid, int colunasAtlas,int tileW, int tileH, int mapaW, int mapaH, const json& layer){
-    const auto& data = layer["data"];
-    for (int y=0; y<mapaH; ++y){
-        for (int x=0; x<mapaW; ++x){
-            int gid = data[y*mapaW + x].get<int>();
-            if (gid==0) continue;
-            const int idx = gid - firstgid;
-            const int sx  = (idx % colunasAtlas) * tileW;
-            const int sy  = (idx / colunasAtlas) * tileH;
-            DrawTextureRec(atlas,
-                Rectangle{ (float)sx, (float)sy, (float)tileW, (float)tileH },
-                Vector2  { (float)(x*tileW), (float)(y*tileH) },
-                WHITE);
-        }
-    }
-}
 
 //------------------ Colisão AABB ------------------
 //------------------ Animação (tiras) ------------------
@@ -77,68 +53,9 @@ Vector2 PlayerCenter(){
 //================== Ciclo de vida do ecrã ==================
 bool Jogo_Init(GameState& G){
 
-    const char* CAMINHO_MAPA  = "assets/maps/map.json";
-    const char* CAMINHO_ATLAS = "assets/tilesets/tiles.png";
-
-    try {
-        gMapa = json::parse(LerFicheiroTexto(CAMINHO_MAPA));
-    } catch (const json::exception& e) {
-        TraceLog(LOG_ERROR, "Falha ao carregar o mapa: %s", e.what());
+    if (!Map_Load()) {
         Jogo_Unload(G);
         return false;
-    }
-
-    gMapaW = gMapa.value("width", 0);
-    gMapaH = gMapa.value("height", 0);
-    gTileW = gMapa.value("tilewidth", 0);
-    gTileH = gMapa.value("tileheight", 0);
-
-    if (gMapaW <= 0 || gMapaH <= 0 || gTileW <= 0 || gTileH <= 0 || !gMapa.contains("tilesets") || gMapa["tilesets"].empty()) {
-        TraceLog(LOG_ERROR, "Mapa com dimensoes ou tilesets invalidos");
-        Jogo_Unload(G);
-        return false;
-    }
-
-    const auto& ts = gMapa["tilesets"][0];
-    gFirstGid  = ts.value("firstgid",1);
-    gAtlasCols = ts.value("columns",1);
-    gAtlas     = LoadTexture(CAMINHO_ATLAS);
-    if (gAtlas.id == 0) {
-        TraceLog(LOG_ERROR, "Falha ao carregar o atlas: %s", CAMINHO_ATLAS);
-        Jogo_Unload(G);
-        return false;
-    }
-    SetTextureFilter(gAtlas, TEXTURE_FILTER_POINT);
-
-    gLayerGround = json();
-    gLayerDecor  = json();
-    gLayerOver   = json();
-
-    if (!gMapa.contains("layers") || !gMapa["layers"].is_array()) {
-        TraceLog(LOG_ERROR, "Mapa sem lista valida de layers");
-        Jogo_Unload(G);
-        return false;
-    }
-
-    const auto& layers = gMapa["layers"];
-    auto itGround = std::find_if(layers.begin(), layers.end(),[](const json& L){return L.value("type","")=="tilelayer" && L.value("name","")=="Ground";});
-    auto itDecor  = std::find_if(layers.begin(), layers.end(),[](const json& L){return L.value("type","")=="tilelayer" && L.value("name","")=="Decor";});
-    auto itOver   = std::find_if(layers.begin(), layers.end(),[](const json& L){return L.value("type","")=="tilelayer" && L.value("name","")=="Over";});
-    gLayerGround  = (itGround!=layers.end()) ? *itGround : json();
-    gLayerDecor   = (itDecor !=layers.end()) ? *itDecor  : json();
-    gLayerOver    = (itOver  !=layers.end()) ? *itOver   : json();
-
-    gColisores.clear();
-    for (const auto& L : layers){
-        if (L.value("type","")=="objectgroup" && L.value("name","")=="Collision"){
-            if (!L.contains("objects") || !L["objects"].is_array()) continue;
-            for (const auto& o : L["objects"]){
-                gColisores.push_back(Rectangle{
-                    o.value("x",0.0f), o.value("y",0.0f),
-                    o.value("width",0.0f), o.value("height",0.0f)
-                });
-            }
-        }
     }
 
     // Animações: a partida só avança se os sprites essenciais forem carregados.
@@ -261,8 +178,8 @@ void Jogo_Update(GameState& G, float dt){
 void Jogo_Draw(GameState& G){
     BeginMode2D(gCam);
 
-    if (!gLayerGround.is_null()) DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerGround);
-    if (!gLayerDecor .is_null()) DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerDecor);
+    Map_DrawGround();
+    Map_DrawDecor();
 
     gAnim.DesenharNoCentroDoHitbox(gHitbox);
     Enemies_Draw();
@@ -284,7 +201,7 @@ void Jogo_Draw(GameState& G){
         }
     }
 
-    if (!gLayerOver  .is_null()) DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerOver);
+    Map_DrawOver();
 
     if (gVerDebugColisores){
         for (const auto& c : gColisores)
@@ -306,13 +223,7 @@ void Jogo_Unload(GameState& G){
     gAttackTimer = 0.0f;
     gBladeTimer = gLightningTimer = gNovaTimer = 0.0f;
     gAnim.Libertar();
-    if (gAtlas.id) { UnloadTexture(gAtlas); gAtlas.id = 0; }
-    gMapa = json();
-    gLayerGround = json();
-    gLayerDecor = json();
-    gLayerOver = json();
-    gColisores.clear();
-    gMapaW = gMapaH = gTileW = gTileH = gFirstGid = gAtlasCols = 0;
+    Map_Unload();
     gHitbox = Rectangle{};
     gCam = Camera2D{};
     gVerDebugColisores = false;
