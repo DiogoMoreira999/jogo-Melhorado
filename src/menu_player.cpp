@@ -3,21 +3,20 @@
 #include "raylib.h"
 
 namespace {
-// Dados visuais dos três cartões de personagem.
-const char* kNames[] = {"Cavaleiro", "Mago", "Arqueiro"};
-const char* kDescriptions[] = {"Muita vida e armadura", "Ataques fortes e mana", "Rapido e agil"};
+// Dados visuais dos dois cartões de personagem.
+const char* kNames[] = {"Cavaleiro", "Mago"};
+const char* kDescriptions[] = {"Muita vida e armadura", "Ataques fortes e mana"};
 const char* kIdlePaths[] = {
     "assets/players/cavaleiro/IDLE.png",
-    "assets/players/Mago/IDLE.png",
-    //nullptr
+    "assets/players/Mago/IDLE.png"
 };
-Texture2D gPreviews[3]{}; // Texturas usadas nas pré-visualizações do menu.
+Texture2D gPreviews[2]{}; // Texturas usadas nas pré-visualizações do menu.
 bool gLoaded = false;
 
-// Carrega as imagens apenas uma vez; o arqueiro mostra um espaço reservado até ter sprite próprio.
+// Carrega as imagens de pré-visualização apenas uma vez.
 void LoadPreviews(){
     if (gLoaded) return;
-    for (int i=0; i<3; ++i) {
+    for (int i=0; i<2; ++i) {
         if (kIdlePaths[i]) {
             gPreviews[i] = LoadTexture(kIdlePaths[i]);
             if (gPreviews[i].id) SetTextureFilter(gPreviews[i], TEXTURE_FILTER_POINT);
@@ -27,16 +26,16 @@ void LoadPreviews(){
 }
 
 // Devolve a posição do cartão conforme o índice do personagem.
-Rectangle Card(int index){ return { 80.0f + index * 280.0f, 215.0f, 240.0f, 350.0f }; }
+Rectangle Card(int index){ return { 190.0f + index * 280.0f, 215.0f, 240.0f, 350.0f }; }
 bool Clicked(Rectangle rectangle){ return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON); }
 }
 
 void MenuPlayer_Update(GameState& G, float){
     LoadPreviews();
-    for (int i=0; i<3; ++i) if (Clicked(Card(i))) G.selPlayer = i;
+    for (int i=0; i<2; ++i) if (Clicked(Card(i))) G.selPlayer = i;
 
-    if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 3;
-    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 2) % 3;
+    if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 2;
+    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 1) % 2;
 
     // Começar uma partida nova limpa a anterior, inicializa o mapa e entra diretamente no jogo.
     const Rectangle startButton{330, 640, 240, 62};
@@ -56,7 +55,7 @@ void MenuPlayer_Draw(GameState& G){
     DrawText(title, (GetScreenWidth() - MeasureText(title, 34))/2, 70, 34, RAYWHITE);
     DrawText("Clica num personagem e depois em Jogar", 290, 120, 19, LIGHTGRAY);
 
-    for (int i=0; i<3; ++i){
+    for (int i=0; i<2; ++i){
         const Rectangle card = Card(i);
         const bool hover = CheckCollisionPointRec(GetMousePosition(), card);
         const bool selected = G.selPlayer == i;
@@ -66,7 +65,7 @@ void MenuPlayer_Draw(GameState& G){
 
         // Se existir sprite, apresenta o primeiro frame de IDLE; caso contrário mostra "EM BREVE".
         if (gPreviews[i].id){
-            const int frameW = gPreviews[i].width / (i == 0 ? 14 : 14);
+            const int frameW = gPreviews[i].width / 14;
             const Rectangle source{0, 0, (float)frameW, (float)gPreviews[i].height};
             const float scale = i == 1 ? 2.2f : 1.65f;
             const float drawW = frameW * scale, drawH = gPreviews[i].height * scale;
