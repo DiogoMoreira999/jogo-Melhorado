@@ -10,11 +10,10 @@ void MenuMap_Update(GameState& G, float){
     if (IsKeyPressed(KEY_SPACE)) G.screen = MENU_PLAYER;
 
     if (IsKeyPressed(KEY_ENTER)) {
-        if (!G.jogoInicializado) {
-            Jogo_Init(G);
+        if (!G.jogoInicializado && Jogo_Init(G)) {
             G.jogoInicializado = true;
         }
-        G.screen = JOGO;
+        G.screen = G.jogoInicializado ? JOGO : MENU_PLAYER;
     }
 }
 
