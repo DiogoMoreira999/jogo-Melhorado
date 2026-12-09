@@ -7,9 +7,13 @@ void DeathScreen_Update(GameState& G, float){
     // R cria uma partida nova com o mesmo personagem selecionado.
     if (IsKeyPressed(KEY_R)) {
         if (G.jogoInicializado) Jogo_Unload(G);
-        Jogo_Init(G);
-        G.jogoInicializado = true;
-        G.screen = JOGO;
+        if (Jogo_Init(G)) {
+            G.jogoInicializado = true;
+            G.screen = JOGO;
+        } else {
+            G.jogoInicializado = false;
+            G.screen = SCREEN_DEATH;
+        }
     }
     // ENTER/ESPAÇO descarregam a partida antes de regressar ao menu de personagens.
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) {
