@@ -15,9 +15,6 @@
 using nlohmann::json;
 using namespace std;
 
-//------------------ Colisão AABB ------------------
-//------------------ Animação (tiras) ------------------
-//------------------ Estado privado (globais ao módulo) ------------------
 // Mapa/Tiled
 json gMapa;
 Texture2D gAtlas{};
