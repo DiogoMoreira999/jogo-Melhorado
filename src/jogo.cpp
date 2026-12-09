@@ -22,14 +22,9 @@ static void DrawBar(int x,int y,int w,int h,float pct, Color fill){
     if (ww > 2) DrawRectangle(x+1, y+1, ww-2, h-2, fill);
 }
 
-static const char* NomeClasse(int idx){
-    static const char* N[] = {"Cavaleiro","Mago","Arqueiro"};
-    return N[idx % 3];
-}
-
 //------------------ CONFIG sprites ------------------
 struct SpriteSetCfg {
-    const char* baseDir; // "assets/players/cavaleiro/", "mago/", "arqueiro/"
+    const char* baseDir; // Diretório dos sprites da personagem.
     int idleCols, walkCols, runCols, attackCols;
     float idleFps, walkFps, runFps, attackFps;
     float escala;
@@ -38,7 +33,6 @@ struct SpriteSetCfg {
 static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/cavaleiro/",  14, 8, 8, 8, 6.0f, 10.0f, 12.0f, 12.0f, 1.0f },
     { "assets/players/mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
-    { "assets/players/Arqueiro/",  14, 8, 8, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.9f },
 };
 
 //------------------ Helpers gerais ------------------
@@ -464,7 +458,7 @@ static void UpdateExperience(GameState& G, float dt){
 }
 
 static void CarregarSpritesDoPlayerIndex(int selPlayer){
-    const SpriteSetCfg& s = gSpriteSets[ selPlayer % 3 ];
+    const SpriteSetCfg& s = gSpriteSets[ selPlayer % 2 ];
     string pIdle = string(s.baseDir) + "IDLE.png";
     string pWalk = string(s.baseDir) + "WALK.png";
     string pRun  = string(s.baseDir) + "RUN.png";
@@ -497,7 +491,6 @@ static PlayerStats BaseStatsFor( PlayerClass c){
             /*mana*/0
         };
         case MAGO:      return PlayerStats{ 85,  70, 140,  115.f, 150.f, 0.05f, 14.f, 10.f,   85,  70, 140};
-        case ARQUEIRO:  return PlayerStats{110, 130,  30,  140.f, 190.f, 0.10f, 22.f,  2.f,  110, 130,  30};
     }
     return PlayerStats{};
 }
@@ -570,7 +563,7 @@ void Jogo_Init(GameState& G){
 
     // Animações
     CarregarSpritesDoPlayerIndex(G.selPlayer);
-    PlayerClass cls = static_cast<PlayerClass>(G.selPlayer % 3);
+    PlayerClass cls = static_cast<PlayerClass>(G.selPlayer % 2);
     G.stats = BaseStatsFor(cls);
 
     // Hitbox inicial
@@ -725,7 +718,7 @@ void Jogo_Draw(GameState& G){
     auto& S = G.stats;
     int x=10, y=10, w=180, h=16;
     const int barX = x + 125;
-    DrawText(TextFormat("%s", NomeClasse(G.selPlayer)), x, y, 18, RAYWHITE); y+=22;
+    DrawText(G.selPlayer == CAVALEIRO ? "Cavaleiro" : "Mago", x, y, 18, RAYWHITE); y+=22;
     DrawText(TextFormat("HP: %d/%d", S.hp, S.maxHP), x, y, 14, RAYWHITE);
     DrawBar(barX, y, w, h, S.maxHP > 0 ? (float)S.hp / S.maxHP : 0.0f, RED); y+=20;
     DrawText(TextFormat("STA: %.0f/%d", S.stamina, S.maxStamina), x, y, 14, RAYWHITE);
