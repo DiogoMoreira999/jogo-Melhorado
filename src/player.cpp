@@ -14,9 +14,8 @@ struct SpriteSetCfg {
 
 static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/cavaleiro/",  14, 8, 8, 8, 6.0f, 10.0f, 12.0f, 12.0f, 1.0f },
-    { "assets/players/mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
+    { "assets/players/Mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
 };
-
 
 Vector2 CalcularDeslocamento(float velPxSeg, float dt){
     Vector2 d{0,0};
@@ -34,7 +33,6 @@ Vector2 CalcularDeslocamento(float velPxSeg, float dt){
     d.y *= velPxSeg * dt;
     return d;
 }
-
 
 static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
     return !(a.x + a.width  <= b.x ||
@@ -65,26 +63,33 @@ Rectangle RectCentrado(float cx, float cy, float w, float h){
     return Rectangle{ cx - w*0.5f, cy - h*0.5f, w, h };
 }
 
-
 bool CarregarSpritesDoPlayerIndex(int selPlayer){
-    const SpriteSetCfg& s = gSpriteSets[ selPlayer % 2 ];
-    string pIdle = string(s.baseDir) + "IDLE.png";
-    string pWalk = string(s.baseDir) + "WALK.png";
-    string pRun  = string(s.baseDir) + "RUN.png";
+    const int spriteCount = static_cast<int>(sizeof(gSpriteSets) / sizeof(gSpriteSets[0]));
+    if (selPlayer < 0 || selPlayer >= spriteCount) {
+        TraceLog(LOG_ERROR, "Indice de personagem invalido: %d", selPlayer);
+        return false;
+    }
+
+    const SpriteSetCfg& s = gSpriteSets[selPlayer];
+    const string pIdle = string(s.baseDir) + "IDLE.png";
+    const string pWalk = string(s.baseDir) + "WALK.png";
+    const string pRun  = string(s.baseDir) + "RUN.png";
+
     gAnim.Libertar();
     gAnim.escala = s.escala;
-    gAnim.idle.Carregar(pIdle.c_str(), s.idleCols, s.idleFps);
-    gAnim.walk.Carregar(pWalk.c_str(), s.walkCols, s.walkFps);
-    gAnim.run .Carregar(pRun .c_str(), s.runCols , s.runFps );
-    if (selPlayer == CAVALEIRO && s.attackCols > 1){
+    const bool idleOk = gAnim.idle.Carregar(pIdle.c_str(), s.idleCols, s.idleFps);
+    const bool walkOk = gAnim.walk.Carregar(pWalk.c_str(), s.walkCols, s.walkFps);
+    const bool runOk = gAnim.run.Carregar(pRun.c_str(), s.runCols, s.runFps);
+
+    if (selPlayer == CAVALEIRO && s.attackCols > 1) {
         const string pAttack = string(s.baseDir) + "ATTACK 1.png";
         gAnim.attack.Carregar(pAttack.c_str(), s.attackCols, s.attackFps);
         const string pHurt = string(s.baseDir) + "HURT.png";
         if (FileExists(pHurt.c_str())) gAnim.hurt.Carregar(pHurt.c_str(), 8, 12.0f);
     }
 
-    if (!gAnim.idle.tex.id || !gAnim.walk.tex.id || !gAnim.run.tex.id) {
-        TraceLog(LOG_ERROR, "Falha ao carregar os sprites obrigatorios do jogador (indice %d)", selPlayer);
+    if (!idleOk || !walkOk || !runOk) {
+        TraceLog(LOG_ERROR, "Sprites obrigatorios invalidos para a personagem (indice %d)", selPlayer);
         gAnim.Libertar();
         return false;
     }
@@ -94,21 +99,19 @@ bool CarregarSpritesDoPlayerIndex(int selPlayer){
 PlayerStats BaseStatsFor( PlayerClass c){
     switch (c){
         case CAVALEIRO: return PlayerStats{
-            /*maxHP*/150, 
-            /*maxSt*/100, 
+            /*maxHP*/150,
+            /*maxSt*/100,
             /*maxMana*/0,
-            /*base*/120.f, 
-            /*run*/160.f, 
+            /*base*/120.f,
+            /*run*/160.f,
             /*armor*/0.25f,
-            /*stRegen*/18.f, 
+            /*stRegen*/18.f,
             /*mnRegen*/0.f,
-            /*hp*/150, 
-            /*st*/100, 
+            /*hp*/150,
+            /*st*/100,
             /*mana*/0
         };
         case MAGO:      return PlayerStats{ 85,  70, 140,  115.f, 150.f, 0.05f, 14.f, 10.f,   85,  70, 140};
     }
     return PlayerStats{};
 }
-
-
