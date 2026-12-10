@@ -62,7 +62,14 @@ struct TiraAnim {
         if (inverterX){ r.width = -r.width; r.x += frameW; }
         return r;
     }
-    void Libertar(){ if (tex.id) UnloadTexture(tex); tex = {}; frameW=0; frameH=0; }
+    void Libertar(){
+        if (tex.id) UnloadTexture(tex);
+        tex = {};
+        colunas = 1;
+        frameW = frameH = frameAtual = 0;
+        tempo = 0.0f;
+        durFrame = 0.1f;
+    }
 };
 
 struct AnimadorJogador {
