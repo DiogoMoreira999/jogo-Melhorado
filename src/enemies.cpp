@@ -27,6 +27,8 @@ const EnemyConfig kConfigs[] = {
     {110.0f, 32.0f, 16, 4, LIGHTGRAY, 1.28f },
 };
 
+// Obtém a configuração correspondente ao tipo de inimigo.
+// Devolve false quando o enum não corresponde a nenhum tipo conhecido.
 static bool GetEnemyConfig(EnemyKind kind, const EnemyConfig*& config) {
     const int index = static_cast<int>(kind);
     if (index < 0 || index >= static_cast<int>(sizeof(kConfigs) / sizeof(kConfigs[0])))
@@ -50,16 +52,19 @@ std::vector<Enemy> gEnemies;
 Texture2D gSlimeTexture{};
 float gAnimationTime = 0.0f;
 
+// Testa a interseção entre dois retângulos alinhados aos eixos (AABB).
 bool Intersects(const Rectangle& a, const Rectangle& b) {
     return !(a.x + a.width <= b.x || b.x + b.width <= a.x ||
              a.y + a.height <= b.y || b.y + b.height <= a.y);
 }
 
+// Calcula o centro geométrico de um retângulo.
 Vector2 Center(const Rectangle& r) {
     return { r.x + r.width * 0.5f, r.y + r.height * 0.5f };
 }
 
 // A textura do slime é carregada uma só vez e partilhada por todos os inimigos.
+// Carrega a textura partilhada pelos inimigos; evita carregar a mesma imagem várias vezes.
 void Enemies_Load() {
     if (!gSlimeTexture.id) {
         gSlimeTexture = LoadTexture("assets/enemies/slime/WALK.png");
@@ -67,6 +72,8 @@ void Enemies_Load() {
     }
 }
 
+// Verifica se o hitbox do inimigo cabe dentro do mapa e não intersecta obstáculos.
+// Esta validação é feita antes de criar a entidade.
 bool Enemies_CanSpawnAt(EnemyKind kind, Vector2 center, float worldW, float worldH,
                         const std::vector<Rectangle>& colliders) {
     const EnemyConfig* config = nullptr;
@@ -91,6 +98,7 @@ bool Enemies_CanSpawnAt(EnemyKind kind, Vector2 center, float worldW, float worl
     return true;
 }
 
+// Cria um inimigo com atributos base ajustados à dificuldade atual.
 void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
     // Limites de segurança: evita estados inválidos e excesso de entidades.
     if (static_cast<int>(gEnemies.size()) >= 260 ||
@@ -110,6 +118,7 @@ void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
     gEnemies.push_back(enemy);
 }
 
+// Atualiza perseguição, colisões com obstáculos e dano de contacto de cada inimigo.
 void Enemies_Update(GameState& G, float dt) {
     gAnimationTime += dt;
     const Vector2 player = Center(gHitbox);
@@ -134,6 +143,8 @@ void Enemies_Update(GameState& G, float dt) {
     }
 }
 
+// Aplica dano a todos os inimigos dentro de uma área circular.
+// Quando um inimigo morre, regista XP e contabiliza a eliminação.
 bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<EnemyDrop>& drops, GameState& G) {
     bool hitSomething = false;
     for (Enemy& enemy : gEnemies) {
@@ -155,6 +166,7 @@ bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<E
     return hitSomething;
 }
 
+// Procura o inimigo vivo mais próximo dentro da distância máxima indicada.
 bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
     float best = maxDistance;
     bool found = false;
@@ -169,8 +181,10 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
     return found;
 }
 
+// Devolve o número atual de inimigos existentes no mundo.
 int Enemies_Count() { return (int)gEnemies.size(); }
 
+// Desenha os inimigos com animação; usa círculos como alternativa se a textura falhar.
 void Enemies_Draw() {
     // A animação alterna entre os quatro frames do sprite WALK.png.
     const int frameCount = 4;
@@ -189,6 +203,7 @@ void Enemies_Draw() {
     }
 }
 
+// Remove todas as entidades e liberta a textura partilhada do módulo.
 void Enemies_Unload() {
     gEnemies.clear();
     if (gSlimeTexture.id) UnloadTexture(gSlimeTexture);
