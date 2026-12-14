@@ -6,6 +6,7 @@
 #include <vector>
 using nlohmann::json;
 
+// Representa uma spritesheet horizontal e o estado necessário para percorrer os seus frames.
 struct TiraAnim {
     Texture2D tex{};
     int colunas=1;
@@ -14,6 +15,7 @@ struct TiraAnim {
     float tempo=0.0f;
     float durFrame=0.1f;
 
+    // Carrega e valida a spritesheet: caminho, número de colunas e dimensões da textura.
     bool Carregar(const char* caminho, int COLUNAS, float fps){
         Libertar();
         if (!caminho || COLUNAS <= 0 || !std::isfinite(fps) || fps < 0.0f) {
@@ -46,6 +48,8 @@ struct TiraAnim {
         tempo = 0.0f;
         return true;
     }
+    // Acumula tempo e avança frames quando passa a duração de cada frame.
+    // Devolve true quando uma animação sem repetição chega ao fim.
     bool Atualizar(float dt, bool tocar, bool repetir=true){
         if (!tocar || durFrame>=999999.0f){ frameAtual=0; tempo=0.0f; return false; }
         tempo += dt;
@@ -57,11 +61,14 @@ struct TiraAnim {
         }
         return false;
     }
+    // Calcula o retângulo da textura correspondente ao frame atual; pode espelhar horizontalmente.
     Rectangle ObterSrc(bool inverterX=false) const {
         Rectangle r{ (float)(frameAtual*frameW), 0, (float)frameW, (float)frameH };
         if (inverterX){ r.width = -r.width; r.x += frameW; }
         return r;
     }
+    // Liberta a textura e repõe todos os campos no estado inicial.
+    // Liberta todas as spritesheets do jogador e cancela estados de ataque/dano.
     void Libertar(){
         if (tex.id) UnloadTexture(tex);
         tex = {};
@@ -72,6 +79,7 @@ struct TiraAnim {
     }
 };
 
+// Coordena as spritesheets e escolhe qual estado visual do jogador deve ser apresentado.
 struct AnimadorJogador {
     TiraAnim idle, walk, run, attack, hurt;
     enum Estado { IDLE, WALK, RUN, ATTACK, HURT } estado = IDLE;
@@ -83,6 +91,7 @@ struct AnimadorJogador {
     int FrameW() const { return idle.frameW ? idle.frameW : (walk.frameW ? walk.frameW : (run.frameW ? run.frameW : attack.frameW)); }
     int FrameH() const { return idle.frameH ? idle.frameH : (walk.frameH ? walk.frameH : (run.frameH ? run.frameH : attack.frameH)); }
 
+    // Escolhe entre IDLE, WALK, RUN, ATTACK e HURT e atualiza a animação ativa.
     void Atualizar(float dt, Vector2 velPxFrame, bool isRunning){
         if (velPxFrame.x != 0) inverterX = (velPxFrame.x < 0);
 
@@ -106,12 +115,14 @@ struct AnimadorJogador {
         walk.Atualizar(dt, estado==WALK);
         run .Atualizar(dt, estado==RUN );
     }
+    // Reinicia a animação de dano, se existir uma spritesheet HURT carregada.
     void IniciarHurt(){
         if (!hurt.tex.id) return;
         danoEmCurso = true;
         hurt.frameAtual = 0;
         hurt.tempo = 0.0f;
     }
+    // Desenha o frame atual alinhado visualmente ao centro do hitbox físico.
     void DesenharNoCentroDoHitbox(const Rectangle& hit) const {
         const TiraAnim* a = (estado==HURT) ? &hurt : (estado==ATTACK) ? &attack : (estado==RUN) ? &run : (estado==WALK) ? &walk : &idle;
         const float drawW = a->frameW * escala;
