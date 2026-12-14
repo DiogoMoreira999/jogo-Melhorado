@@ -5,6 +5,7 @@
 // Apenas existe um mapa disponível no projeto.
 static const char* MAPA_DISPONIVEL = "Floresta";
 
+// Mantém o único mapa disponível selecionado e processa o avanço ou regresso do menu.
 void MenuMap_Update(GameState& G, float){
     // Não há outros mapas para selecionar; mantém o índice válido.
     G.selMap = 0;
@@ -19,6 +20,7 @@ void MenuMap_Update(GameState& G, float){
     }
 }
 
+// Apresenta o nome do mapa disponível e as instruções de navegação.
 void MenuMap_Draw(GameState& G){
     ClearBackground(DARKGREEN);
     DrawText("MAPA DISPONIVEL", 12, 40, 20, RAYWHITE);
