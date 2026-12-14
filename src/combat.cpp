@@ -6,22 +6,31 @@
 #include <vector>
 
 static void SpawnEnemy(GameState& G){
-    // O inimigo nasce num anel fora da vista do jogador para não aparecer em cima dele.
-    const float worldW = (float)gMapaW * gTileW;
-    const float worldH = (float)gMapaH * gTileH;
-    const Vector2 player = PlayerCenter();
-    const float angle = (float)GetRandomValue(0, 628) / 100.0f;
-    const float distance = (float)GetRandomValue(540, 700);
-    Vector2 position = { player.x + std::cos(angle) * distance, player.y + std::sin(angle) * distance };
-    position.x = Clamp(position.x, 16.0f, worldW - 16.0f);
-    position.y = Clamp(position.y, 16.0f, worldH - 16.0f);
+    const float worldW = static_cast<float>(gMapaW) * gTileW;
+    const float worldH = static_cast<float>(gMapaH) * gTileH;
 
     EnemyKind kind = EnemyKind::SLIME;
-    // A dificuldade aumenta exatamente nos níveis 5, 10, 15, etc.
     const int tier = G.run.level / 5;
     if (tier >= 3 && GetRandomValue(0, 99) < 20) kind = EnemyKind::SKELETON;
     else if (tier >= 1 && GetRandomValue(0, 99) < 35) kind = EnemyKind::GOBLIN;
-    Enemies_Spawn(kind, position, 1.0f + tier * 0.40f);
+
+    // Tenta várias posições; se não houver espaço livre, não cria o inimigo.
+    const Vector2 player = PlayerCenter();
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        const float angle = static_cast<float>(GetRandomValue(0, 628)) / 100.0f;
+        const float distance = static_cast<float>(GetRandomValue(540, 700));
+        Vector2 position = {
+            player.x + std::cos(angle) * distance,
+            player.y + std::sin(angle) * distance
+        };
+        position.x = Clamp(position.x, 16.0f, worldW - 16.0f);
+        position.y = Clamp(position.y, 16.0f, worldH - 16.0f);
+
+        if (Enemies_CanSpawnAt(kind, position, worldW, worldH, gColisores)) {
+            Enemies_Spawn(kind, position, 1.0f + tier * 0.40f);
+            return;
+        }
+    }
 }
 
 void UpdateSpawning(GameState& G, float dt){
@@ -163,5 +172,3 @@ void UpdateExperience(GameState& G, float dt){
         } else ++i;
     }
 }
-
-

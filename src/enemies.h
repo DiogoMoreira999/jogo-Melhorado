@@ -7,6 +7,8 @@
 enum class EnemyKind { SLIME, GOBLIN, SKELETON };
 // API do gestor de inimigos. O jogo usa estas funções para criar, atualizar e atacar inimigos.
 void Enemies_Load();
+bool Enemies_CanSpawnAt(EnemyKind kind, Vector2 center, float worldW, float worldH,
+                        const std::vector<Rectangle>& colliders);
 void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty = 1.0f);
 void Enemies_Update(GameState& G, float dt);
 void Enemies_Draw();

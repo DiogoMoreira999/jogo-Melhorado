@@ -2,6 +2,7 @@
 #include "jogo.h"
 #include "raylib.h"
 #include "json.hpp"
+#include <cmath>
 #include <vector>
 using nlohmann::json;
 
@@ -13,18 +14,37 @@ struct TiraAnim {
     float tempo=0.0f;
     float durFrame=0.1f;
 
-    void Carregar(const char* caminho, int COLUNAS, float fps){
+    bool Carregar(const char* caminho, int COLUNAS, float fps){
+        Libertar();
+        if (!caminho || COLUNAS <= 0 || !std::isfinite(fps) || fps < 0.0f) {
+            TraceLog(LOG_ERROR, "Configuracao invalida para spritesheet: %s",
+                     caminho ? caminho : "(caminho nulo)");
+            return false;
+        }
+
         tex = LoadTexture(caminho);
         if (!tex.id) {
             TraceLog(LOG_ERROR, "Falha ao carregar sprite: %s", caminho);
-            return;
+            return false;
         }
+
+        if (tex.width <= 0 || tex.height <= 0 || tex.width < COLUNAS ||
+            tex.width % COLUNAS != 0) {
+            TraceLog(LOG_ERROR,
+                     "Spritesheet invalida: %s (largura=%d, altura=%d, colunas=%d)",
+                     caminho, tex.width, tex.height, COLUNAS);
+            Libertar();
+            return false;
+        }
+
         SetTextureFilter(tex, TEXTURE_FILTER_POINT);
         colunas = COLUNAS;
-        frameW  = tex.width  / colunas;
-        frameH  = tex.height;
-        durFrame = (fps>0.0f) ? 1.0f/fps : 999999.0f;
-        frameAtual=0; tempo=0.0f;
+        frameW = tex.width / colunas;
+        frameH = tex.height;
+        durFrame = (fps > 0.0f) ? 1.0f / fps : 999999.0f;
+        frameAtual = 0;
+        tempo = 0.0f;
+        return true;
     }
     bool Atualizar(float dt, bool tocar, bool repetir=true){
         if (!tocar || durFrame>=999999.0f){ frameAtual=0; tempo=0.0f; return false; }
@@ -42,7 +62,14 @@ struct TiraAnim {
         if (inverterX){ r.width = -r.width; r.x += frameW; }
         return r;
     }
-    void Libertar(){ if (tex.id) UnloadTexture(tex); tex.id = 0; }
+    void Libertar(){
+        if (tex.id) UnloadTexture(tex);
+        tex = {};
+        colunas = 1;
+        frameW = frameH = frameAtual = 0;
+        tempo = 0.0f;
+        durFrame = 0.1f;
+    }
 };
 
 struct AnimadorJogador {

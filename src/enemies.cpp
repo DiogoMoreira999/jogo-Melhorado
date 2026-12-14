@@ -27,6 +27,14 @@ const EnemyConfig kConfigs[] = {
     {110.0f, 32.0f, 16, 4, LIGHTGRAY, 1.28f },
 };
 
+static bool GetEnemyConfig(EnemyKind kind, const EnemyConfig*& config) {
+    const int index = static_cast<int>(kind);
+    if (index < 0 || index >= static_cast<int>(sizeof(kConfigs) / sizeof(kConfigs[0])))
+        return false;
+    config = &kConfigs[index];
+    return true;
+}
+
 struct Enemy {
     Rectangle hit{};
     float hp = 25.0f;
@@ -59,10 +67,38 @@ void Enemies_Load() {
     }
 }
 
+bool Enemies_CanSpawnAt(EnemyKind kind, Vector2 center, float worldW, float worldH,
+                        const std::vector<Rectangle>& colliders) {
+    const EnemyConfig* config = nullptr;
+    if (!GetEnemyConfig(kind, config) ||
+        !std::isfinite(center.x) || !std::isfinite(center.y) ||
+        !std::isfinite(worldW) || !std::isfinite(worldH) ||
+        worldW <= 0.0f || worldH <= 0.0f) {
+        return false;
+    }
+
+    const float size = 24.0f * config->scale;
+    const Rectangle candidate{center.x - size * 0.5f, center.y - size * 0.5f, size, size};
+    if (candidate.x < 0.0f || candidate.y < 0.0f ||
+        candidate.x + candidate.width > worldW ||
+        candidate.y + candidate.height > worldH) {
+        return false;
+    }
+
+    for (const Rectangle& collider : colliders) {
+        if (Intersects(candidate, collider)) return false;
+    }
+    return true;
+}
+
 void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
-    // Limite de segurança: evita criar demasiados inimigos numa partida longa.
-    if ((int)gEnemies.size() >= 260) return;
-    const EnemyConfig& cfg = kConfigs[(int)kind];
+    // Limites de segurança: evita estados inválidos e excesso de entidades.
+    if (static_cast<int>(gEnemies.size()) >= 260 ||
+        !std::isfinite(difficulty) || difficulty <= 0.0f) return;
+    const EnemyConfig* config = nullptr;
+    if (!GetEnemyConfig(kind, config)) return;
+
+    const EnemyConfig& cfg = *config;
     Enemy enemy;
     const float size = 24.0f * cfg.scale;
     enemy.hit = { pos.x - size * 0.5f, pos.y - size * 0.5f, size, size };
