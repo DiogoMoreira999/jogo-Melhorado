@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+// Converte o identificador interno de uma melhoria no texto mostrado ao jogador.
 const char* UpgradeName(UpgradeType upgrade){
     // Texto apresentado nas cartas de melhoria.
     switch (upgrade){
@@ -19,22 +20,26 @@ const char* UpgradeName(UpgradeType upgrade){
     return "Melhoria";
 }
 
+// Devolve o nome legível da raridade de uma carta.
 const char* RarityName(Rarity rarity){
     static const char* names[] = { "COMUM", "INCOMUM", "RARO", "SUPER RARO", "LENDARIO" };
     return names[rarity];
 }
 
+// Associa uma cor visual a cada nível de raridade.
 Color RarityColor(Rarity rarity){
     static const Color colors[] = { LIGHTGRAY, LIME, SKYBLUE, VIOLET, GOLD };
     return colors[rarity];
 }
 
+// Converte a raridade num multiplicador numérico usado ao aplicar melhorias.
 static float RarityPower(Rarity rarity){
     // Uma carta de raridade maior dá um efeito mais forte à mesma melhoria.
     static const float power[] = { 1.0f, 1.35f, 1.75f, 2.25f, 3.0f };
     return power[rarity];
 }
 
+// Sorteia a raridade de uma carta segundo as probabilidades definidas.
 static Rarity RollRarity(){
     // Probabilidades: 50% comum, 27% incomum, 14% raro, 7% super raro e 2% lendário.
     const int roll = GetRandomValue(1, 100);
@@ -45,6 +50,7 @@ static Rarity RollRarity(){
     return LEGENDARY;
 }
 
+// Gera três melhorias distintas e atribui uma raridade aleatória a cada uma.
 void GenerateUpgradeOffers(GameState& G){
     // Gera três melhorias diferentes para evitar apresentar a mesma carta no mesmo nível.
     for (int i=0; i<3; ++i){
@@ -60,6 +66,7 @@ void GenerateUpgradeOffers(GameState& G){
     }
 }
 
+// Aplica ao estado da partida o efeito da melhoria escolhida, ajustado pela raridade.
 void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
     // "power" aumenta todos os valores da melhoria conforme a raridade escolhida.
     const float power = RarityPower(rarity);
@@ -79,6 +86,7 @@ void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
     }
 }
 
+// Soma XP e trata a subida de nível, incluindo a geração das cartas de melhoria.
 void AddExperience(GameState& G, int amount){
     G.run.xp += amount;
     if (G.run.xp >= G.run.xpToNextLevel){

@@ -17,6 +17,8 @@ static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/Mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
 };
 
+// Lê as teclas de movimento, normaliza a direção e calcula o deslocamento desta frame.
+// A normalização impede que a diagonal seja mais rápida do que os eixos individuais.
 Vector2 CalcularDeslocamento(float velPxSeg, float dt){
     Vector2 d{0,0};
     if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) d.x += 1;
@@ -34,6 +36,7 @@ Vector2 CalcularDeslocamento(float velPxSeg, float dt){
     return d;
 }
 
+// Deteta sobreposição entre dois hitboxes retangulares alinhados aos eixos.
 static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
     return !(a.x + a.width  <= b.x ||
              b.x + b.width  <= a.x ||
@@ -41,6 +44,8 @@ static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
              b.y + b.height <= a.y);
 }
 
+// Move o retângulo primeiro em X e depois em Y, corrigindo interseções com obstáculos.
+// Separar os eixos permite deslizar ao longo das paredes.
 void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores){
     r.x += dx;
     for (const auto& c : colisores){
@@ -59,10 +64,13 @@ void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>
 }
 
 //------------------ Hitbox helper ------------------
+// Cria um retângulo a partir do seu centro e das dimensões pretendidas.
 Rectangle RectCentrado(float cx, float cy, float w, float h){
     return Rectangle{ cx - w*0.5f, cy - h*0.5f, w, h };
 }
 
+// Seleciona a configuração da personagem e carrega os sprites obrigatórios.
+// Se algum sprite essencial falhar, liberta os restantes e impede o início da partida.
 bool CarregarSpritesDoPlayerIndex(int selPlayer){
     const int spriteCount = static_cast<int>(sizeof(gSpriteSets) / sizeof(gSpriteSets[0]));
     if (selPlayer < 0 || selPlayer >= spriteCount) {
@@ -96,6 +104,7 @@ bool CarregarSpritesDoPlayerIndex(int selPlayer){
     return true;
 }
 
+// Devolve os atributos iniciais de cada classe jogável (vida, stamina, mana, velocidade e armadura).
 PlayerStats BaseStatsFor( PlayerClass c){
     switch (c){
         case CAVALEIRO: return PlayerStats{

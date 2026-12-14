@@ -30,6 +30,7 @@ Rectangle Card(int index){ return { 190.0f + index * 280.0f, 215.0f, 240.0f, 350
 bool Clicked(Rectangle rectangle){ return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON); }
 }
 
+// Processa seleção por rato/teclado e inicia uma partida com o personagem escolhido.
 void MenuPlayer_Update(GameState& G, float){
     LoadPreviews();
     for (int i=0; i<2; ++i) if (Clicked(Card(i))) G.selPlayer = i;
@@ -52,6 +53,7 @@ void MenuPlayer_Update(GameState& G, float){
     if (IsKeyPressed(KEY_ESCAPE)) G.screen = MENU_MAIN;
 }
 
+// Desenha os cartões dos personagens, as pré-visualizações e o botão para jogar.
 void MenuPlayer_Draw(GameState& G){
     LoadPreviews();
     ClearBackground(Color{13, 24, 46, 255});

@@ -2,6 +2,7 @@
 // Ecrãs possíveis. O MENU_MAP foi mantido por compatibilidade, mas já não faz parte do fluxo normal.
 enum ScreenId { MENU_MAIN, MENU_PLAYER, MENU_MAP, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
+// Atributos do personagem: valores máximos/base e valores atuais durante a partida.
 struct PlayerStats {
     // Base / máximos
     int   maxHP, maxStamina, maxMana;
@@ -14,6 +15,7 @@ struct PlayerStats {
     int   mana;
 };
 
+// Parâmetros de configuração de inimigos mantidos no estado geral do jogo.
 struct EnemyStats {
   int   hp;            // pontos de vida
   int   damage;        // dano por contacto (subtraído ao HP do player por “toque” válido)
@@ -23,12 +25,14 @@ struct EnemyStats {
   float touchCooldown; // intervalo mínimo entre toques que causam dano (segundos)
 };
 
+// Classes jogáveis disponíveis e usadas para selecionar atributos e sprites.
 enum PlayerClass {
     CAVALEIRO,
     MAGO
 };
 
 // Todas as melhorias que podem aparecer quando o jogador sobe de nível.
+// Identificadores das melhorias que podem ser sorteadas ao subir de nível.
 enum UpgradeType {
     UPGRADE_DAMAGE,
     UPGRADE_ATTACK_SPEED,
@@ -42,6 +46,7 @@ enum UpgradeType {
 };
 
 // A raridade controla a força da melhoria escolhida.
+// Níveis de raridade que determinam a força e a apresentação de cada melhoria.
 enum Rarity {
     COMMON,
     UNCOMMON,
@@ -51,6 +56,7 @@ enum Rarity {
 };
 
 // Dados que só existem durante uma partida; são reiniciados em Jogo_Init().
+// Estado exclusivo de uma partida, incluindo tempo, XP, eliminações e melhorias acumuladas.
 struct RunStats {
     float timeAlive = 0.0f;
     int level = 1;
@@ -74,6 +80,7 @@ struct RunStats {
     Rarity offerRarities[3] = { COMMON, COMMON, COMMON };
 };
 
+// Estado central da aplicação: ecrã ativo, seleção, estatísticas e progresso da partida.
 struct GameState {
     ScreenId screen = MENU_MAIN;
     int selPlayer = 0;

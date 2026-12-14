@@ -1,6 +1,7 @@
 #include "options.h"
 #include "raylib.h"
 
+// Processa a alteração para ecrã inteiro e o regresso ao menu de pausa.
 void Options_Update(GameState& G, float){
     // Os dois botões também têm equivalentes no teclado para facilitar testes.
     const Rectangle fullscreenButton{300, 300, 300, 55};
@@ -9,6 +10,7 @@ void Options_Update(GameState& G, float){
     if (IsKeyPressed(KEY_ESCAPE) || (CheckCollisionPointRec(GetMousePosition(), backButton) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))) G.screen = PAUSE;
 }
 
+// Desenha as opções disponíveis e indica o estado atual do ecrã inteiro.
 void Options_Draw(GameState&){
     // Estas áreas são iguais às verificadas em Options_Update().
     ClearBackground(DARKPURPLE);
