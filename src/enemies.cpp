@@ -9,6 +9,8 @@
 extern Rectangle gHitbox;
 extern Camera2D gCam;
 extern std::vector<Rectangle> gColisores;
+// Dimensões do mapa usadas para manter o hitbox inteiro dentro do mundo.
+extern int gMapaW, gMapaH, gTileW, gTileH;
 extern void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
 
 struct EnemyConfig {
@@ -132,6 +134,15 @@ void Enemies_Update(GameState& G, float dt) {
         const Vector2 movement = Vector2Scale(direction, enemy.speed * dt);
         ResolverEixo(enemy.hit, movement.x, 0.0f, gColisores);
         ResolverEixo(enemy.hit, 0.0f, movement.y, gColisores);
+
+        // Limita o retângulo completo do inimigo às quatro margens do mapa.
+        const float worldW = static_cast<float>(gMapaW) * gTileW;
+        const float worldH = static_cast<float>(gMapaH) * gTileH;
+        if (worldW >= enemy.hit.width)
+            enemy.hit.x = Clamp(enemy.hit.x, 0.0f, worldW - enemy.hit.width);
+        if (worldH >= enemy.hit.height)
+            enemy.hit.y = Clamp(enemy.hit.y, 0.0f, worldH - enemy.hit.height);
+
         enemy.faceLeft = direction.x < 0.0f;
 
         enemy.touchTimer -= dt;
