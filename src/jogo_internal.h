@@ -139,7 +139,11 @@ struct AnimadorJogador {
 
 
 struct Projectile { Vector2 position; Vector2 velocity; float damage; float life; };
-struct XpGem { Vector2 position; int value; };
+struct XpGem {
+    Vector2 position; // Posição da gema no mundo.
+    int value;        // Quantidade de XP atribuída quando é recolhida.
+    float age = 0.0f; // Tempo de vida da gema, usado para expirar drops abandonados.
+};
 
 extern json gMapa;
 extern Texture2D gAtlas;
@@ -153,11 +157,13 @@ extern Camera2D gCam;
 extern bool gVerDebugColisores;
 extern std::vector<Projectile> gProjectiles;
 extern std::vector<XpGem> gXpGems;
-extern float gSpawnTimer, gAttackTimer, gBladeTimer, gLightningTimer, gNovaTimer;
+extern float gSpawnTimer, gAttackTimer, gManualAttackTimer, gBladeTimer, gLightningTimer, gNovaTimer;
 extern float gLightningFlash, gNovaFlash;
 extern Vector2 gLightningPosition;
 
 Vector2 PlayerCenter();
+// Adiciona uma gema de XP respeitando o limite global de objetos no mundo.
+void AddXpGem(Vector2 position, int value);
 Vector2 CalcularDeslocamento(float velPxSeg, float dt);
 void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
 Rectangle RectCentrado(float cx, float cy, float w, float h);
