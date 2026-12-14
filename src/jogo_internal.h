@@ -142,8 +142,20 @@ struct Projectile { Vector2 position; Vector2 velocity; float damage; float life
 struct XpGem { Vector2 position; int value; };
 
 extern json gMapa;
-extern Texture2D gAtlas;
-extern int gMapaW, gMapaH, gTileW, gTileH, gFirstGid, gAtlasCols;
+// Metadados e textura de cada tileset carregado a partir do mapa Tiled.
+struct MapTileset {
+    Texture2D texture{};
+    int firstGid = 0;
+    int tileCount = 0;
+    int columns = 0;
+    int tileWidth = 0;
+    int tileHeight = 0;
+    int margin = 0;
+    int spacing = 0;
+};
+
+extern std::vector<MapTileset> gTilesets;
+extern int gMapaW, gMapaH, gTileW, gTileH;
 extern json gLayerGround, gLayerDecor, gLayerOver;
 extern std::vector<Rectangle> gColisores;
 extern Rectangle gHitbox;
