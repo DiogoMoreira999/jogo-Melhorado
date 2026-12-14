@@ -45,10 +45,10 @@ void MenuPlayer_Update(GameState& G, float){
     LoadPreviews();
     for (int i=0; i<2; ++i) if (Clicked(Card(i))) G.selPlayer = i;
 
-    // Mantém a seleção dentro dos dois personagens disponíveis, respeitando o sentido da tecla.
+    // Avança ou recua sem ultrapassar o primeiro e o último personagem da lista.
     const int playerCount = 2;
-    if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % playerCount;
-    if (IsKeyPressed(KEY_LEFT))  G.selPlayer = (G.selPlayer + playerCount - 1) % playerCount;
+    if (IsKeyPressed(KEY_RIGHT) && G.selPlayer < playerCount - 1) ++G.selPlayer;
+    if (IsKeyPressed(KEY_LEFT) && G.selPlayer > 0) --G.selPlayer;
 
     // Começar uma partida nova limpa a anterior, inicializa o mapa e entra diretamente no jogo.
     const Rectangle startButton{330, 640, 240, 62};
