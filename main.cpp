@@ -8,6 +8,8 @@
 #include "src/death_screen.h"
 #include "src/menu_main.h"
 
+// Ponto de entrada: cria a janela, inicializa o estado global do jogo e gere o ciclo principal.
+// Em cada frame atualiza o ecrã ativo, desenha-o e, no fim, liberta os recursos antes de fechar.
 int main(){
   // Esta flag tem de ser definida antes da janela para o jogo iniciar em ecrã inteiro.
   //SetConfigFlags(FLAG_FULLSCREEN_MODE);
