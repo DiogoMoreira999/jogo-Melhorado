@@ -15,16 +15,6 @@ struct PlayerStats {
     int   mana;
 };
 
-// Parâmetros de configuração de inimigos mantidos no estado geral do jogo.
-struct EnemyStats {
-  int   hp;            // pontos de vida
-  int   damage;        // dano por contacto (subtraído ao HP do player por “toque” válido)
-  float patrolSpeed;   // velocidade em patrulha (px/s) — movimento só no eixo X
-  float chaseSpeed;    // velocidade em perseguição (px/s) — direção normalizada para o player
-  float aggroRadius;   // raio de deteção (px) — se o player entrar aqui, muda para “Chase”
-  float touchCooldown; // intervalo mínimo entre toques que causam dano (segundos)
-};
-
 // Classes jogáveis disponíveis e usadas para selecionar atributos e sprites.
 enum PlayerClass {
     CAVALEIRO,
@@ -76,6 +66,7 @@ struct RunStats {
 
     // Quando true, o jogo para e mostra as três cartas de melhoria.
     bool choosingUpgrade = false;
+    int pendingUpgradeChoices = 0; // Número de níveis que ainda aguardam uma escolha de melhoria.
     UpgradeType offers[3] = { UPGRADE_DAMAGE, UPGRADE_ATTACK_SPEED, UPGRADE_MOVE_SPEED };
     Rarity offerRarities[3] = { COMMON, COMMON, COMMON };
 };
@@ -87,6 +78,5 @@ struct GameState {
     int selMap = 0;
     bool jogoInicializado = false;
     PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
-    EnemyStats enemyStats{}; // por valor; começa zerado até o mapa definir os stats dos inimigos
     RunStats run{};
 };
