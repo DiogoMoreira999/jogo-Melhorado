@@ -35,6 +35,7 @@ std::vector<Projectile> gProjectiles;
 std::vector<XpGem> gXpGems;
 float gSpawnTimer = 0.0f;
 float gAttackTimer = 0.0f;
+float gManualAttackTimer = 0.0f; // Cooldown do ataque manual do Cavaleiro.
 float gBladeTimer = 0.0f;
 float gLightningTimer = 0.0f;
 float gNovaTimer = 0.0f;
@@ -46,6 +47,21 @@ Vector2 gLightningPosition{};
 Vector2 PlayerCenter(){
     // A maioria das distâncias e ataques usa o centro do jogador, não o canto do hitbox.
     return { gHitbox.x + gHitbox.width * 0.5f, gHitbox.y + gHitbox.height * 0.5f };
+}
+
+// Cria uma gema de XP sem permitir que o vetor cresça indefinidamente.
+// Quando o limite é atingido, substitui a gema mais antiga pela nova recompensa.
+void AddXpGem(Vector2 position, int value){
+    constexpr size_t MAX_XP_GEMS = 500;
+    if (value <= 0) return;
+
+    if (gXpGems.size() >= MAX_XP_GEMS){
+        const auto oldest = std::max_element(gXpGems.begin(), gXpGems.end(),
+            [](const XpGem& a, const XpGem& b){ return a.age < b.age; });
+        if (oldest != gXpGems.end()) gXpGems.erase(oldest);
+    }
+
+    gXpGems.push_back({ position, value, 0.0f });
 }
 
 //================== Ciclo de vida do ecrã ==================
@@ -83,6 +99,7 @@ bool Jogo_Init(GameState& G){
     gXpGems.clear();
     gSpawnTimer = 0.25f;
     gAttackTimer = 0.0f;
+    gManualAttackTimer = 0.0f;
     gBladeTimer = gLightningTimer = gNovaTimer = 0.0f;
     gLightningFlash = gNovaFlash = 0.0f;
     Enemies_Unload();
@@ -99,7 +116,15 @@ void Jogo_Update(GameState& G, float dt){
             if (IsKeyPressed(KEY_ONE + i) ||
                 (CheckCollisionPointRec(GetMousePosition(), card) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))){
                 ApplyUpgrade(G, G.run.offers[i], G.run.offerRarities[i]);
-                G.run.choosingUpgrade = false;
+                // Cada nível pendente exige uma escolha; só retoma a partida quando a fila terminar.
+                if (G.run.pendingUpgradeChoices > 0) --G.run.pendingUpgradeChoices;
+                if (G.run.pendingUpgradeChoices > 0){
+                    GenerateUpgradeOffers(G);
+                    G.run.choosingUpgrade = true;
+                } else {
+                    G.run.pendingUpgradeChoices = 0;
+                    G.run.choosingUpgrade = false;
+                }
                 return;
             }
         }
@@ -112,15 +137,17 @@ void Jogo_Update(GameState& G, float dt){
         return;
     }
 
-    if(IsKeyPressed(KEY_SPACE)){
-        float raio = 50.0f;
-        int dano = 25;
+    // O temporizador reduz-se apenas durante a partida ativa e é influenciado pela melhoria de ataque.
+    gManualAttackTimer = std::max(0.0f, gManualAttackTimer - dt);
+    if (IsKeyPressed(KEY_SPACE) && gManualAttackTimer <= 0.0f){
+        const float raio = 50.0f;
+        // O dano manual também recebe o multiplicador acumulado nas melhorias.
+        const int dano = std::max(1, static_cast<int>(std::round(25.0f * G.run.damageMultiplier)));
         std::vector<EnemyDrop> drops;
-        int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
-        for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
-        if (n > 0){
-            G.enemyStats.hp -= dano;
-        }
+        Enemies_HitCircle(PlayerCenter(), raio, static_cast<float>(dano), drops, G);
+        for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
+        // O Cavaleiro pode atacar mais depressa ao escolher melhorias de velocidade de ataque.
+        gManualAttackTimer = 0.55f * G.run.attackCooldownMultiplier;
     }
 
     if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
@@ -227,6 +254,7 @@ void Jogo_Unload(GameState& G){
     gXpGems.clear();
     gSpawnTimer = 0.0f;
     gAttackTimer = 0.0f;
+    gManualAttackTimer = 0.0f;
     gBladeTimer = gLightningTimer = gNovaTimer = 0.0f;
     gAnim.Libertar();
     Map_Unload();
