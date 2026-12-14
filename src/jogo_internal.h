@@ -142,7 +142,7 @@ struct Projectile { Vector2 position; Vector2 velocity; float damage; float life
 struct XpGem {
     Vector2 position; // Posição da gema no mundo.
     int value;        // Quantidade de XP atribuída quando é recolhida.
-    float age = 0.0f; // Tempo de vida da gema, usado para expirar drops abandonados.
+    float age;         // Tempo de vida da gema, usado para expirar drops abandonados.
 };
 
 extern json gMapa;
