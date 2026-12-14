@@ -17,8 +17,8 @@ using namespace std;
 
 // Mapa/Tiled
 json gMapa;
-Texture2D gAtlas{};
-int gMapaW=0, gMapaH=0, gTileW=0, gTileH=0, gFirstGid=1, gAtlasCols=1;
+std::vector<MapTileset> gTilesets;
+int gMapaW=0, gMapaH=0, gTileW=0, gTileH=0;
 
 json gLayerGround, gLayerDecor, gLayerOver;
 std::vector<Rectangle> gColisores;
