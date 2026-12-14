@@ -42,12 +42,15 @@ float gLightningFlash = 0.0f;
 float gNovaFlash = 0.0f;
 Vector2 gLightningPosition{};
 
+// Devolve o centro do hitbox do jogador para cálculos de distância, mira e habilidades.
 Vector2 PlayerCenter(){
     // A maioria das distâncias e ataques usa o centro do jogador, não o canto do hitbox.
     return { gHitbox.x + gHitbox.width * 0.5f, gHitbox.y + gHitbox.height * 0.5f };
 }
 
 //================== Ciclo de vida do ecrã ==================
+// Inicializa uma partida: carrega mapa e sprites, define atributos e reinicia temporizadores.
+// Se um recurso obrigatório falhar, liberta o que já foi carregado e devolve false.
 bool Jogo_Init(GameState& G){
 
     if (!Map_Load()) {
@@ -87,6 +90,8 @@ bool Jogo_Init(GameState& G){
     return true;
 }
 
+// Atualiza toda a lógica de uma frame: input, movimento, colisões, inimigos, combate e XP.
+// dt representa o tempo decorrido desde a frame anterior, mantendo a lógica independente do FPS.
 void Jogo_Update(GameState& G, float dt){
     if (G.run.choosingUpgrade){
         for (int i=0; i<3; ++i){
@@ -172,6 +177,8 @@ void Jogo_Update(GameState& G, float dt){
 
 }
 
+// Desenha o mundo dentro da câmara 2D e o HUD fora dela.
+// A ordem das layers garante que a layer Over aparece por cima das entidades.
 void Jogo_Draw(GameState& G){
     BeginMode2D(gCam);
 
@@ -211,6 +218,8 @@ void Jogo_Draw(GameState& G){
     GameUI_Draw(G);
 }
 
+// Liberta texturas e limpa entidades, temporizadores e estado temporário da partida.
+// Pode ser chamada também durante uma inicialização incompleta.
 void Jogo_Unload(GameState& G){
     G.jogoInicializado = false;
     Enemies_Unload();
