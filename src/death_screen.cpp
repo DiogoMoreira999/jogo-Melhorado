@@ -3,6 +3,8 @@
 #include "jogo.h"
 
 
+// Processa os comandos do ecrã de fim de partida: reiniciar ou regressar à seleção.
+// Descarrega sempre a partida anterior antes de inicializar outra.
 void DeathScreen_Update(GameState& G, float){
     // R cria uma partida nova com o mesmo personagem selecionado.
     if (IsKeyPressed(KEY_R)) {
@@ -22,6 +24,7 @@ void DeathScreen_Update(GameState& G, float){
     }
 }
 
+// Apresenta o resumo da partida terminada e os comandos disponíveis.
 void DeathScreen_Draw(GameState& G){
     ClearBackground({45, 10, 20, 255});
     const char* title = "FIM DA PARTIDA";
