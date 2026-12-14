@@ -115,7 +115,7 @@ void UpdateWeapon(GameState& G, float dt){
     gProjectiles.erase(std::remove_if(gProjectiles.begin(), gProjectiles.end(), [](const Projectile& projectile){
         return projectile.life <= 0.0f;
     }), gProjectiles.end());
-    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+    for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
 }
 
 // Executa as habilidades desbloqueadas: lâminas orbitais, raio e nova.
@@ -160,25 +160,39 @@ void UpdateAbilities(GameState& G, float dt){
     }
     gLightningFlash = std::max(0.0f, gLightningFlash - dt);
     gNovaFlash = std::max(0.0f, gNovaFlash - dt);
-    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+    for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
 }
 
 // Atrai as gemas de experiência quando o jogador está suficientemente perto.
 // Ao recolher uma gema, adiciona o respetivo valor de XP e remove-a do mundo.
 void UpdateExperience(GameState& G, float dt){
-    // Gemas próximas são atraídas; ao tocar no jogador, dão experiência.
+    // Atualiza idade, atração e recolha num único percurso pelo vetor de gemas.
     const Vector2 player = PlayerCenter();
-    for (XpGem& gem : gXpGems){
+    constexpr float XP_GEM_LIFETIME = 60.0f; // Remove drops abandonados após um minuto.
+
+    for (size_t i = 0; i < gXpGems.size(); ){
+        XpGem& gem = gXpGems[i];
+        gem.age += dt;
+
+        // A expiração impede que gemas esquecidas permaneçam durante toda a partida.
+        if (gem.age >= XP_GEM_LIFETIME){
+            gXpGems.erase(gXpGems.begin() + i);
+            continue;
+        }
+
+        // Gemas próximas são atraídas em direção ao jogador.
         Vector2 direction = Vector2Subtract(player, gem.position);
         const float distance = Vector2Length(direction);
         if (distance < G.run.pickupRadius && distance > 0.01f){
             gem.position = Vector2Add(gem.position, Vector2Scale(direction, 240.0f * dt / distance));
         }
-    }
-    for (size_t i=0; i<gXpGems.size(); ){
-        if (Vector2Distance(gXpGems[i].position, player) < 14.0f){
-            AddExperience(G, gXpGems[i].value);
+
+        // Ao chegar ao jogador, a gema concede XP e é removida sem saltar o elemento seguinte.
+        if (Vector2Distance(gem.position, player) < 14.0f){
+            AddExperience(G, gem.value);
             gXpGems.erase(gXpGems.begin() + i);
-        } else ++i;
+        } else {
+            ++i;
+        }
     }
 }
