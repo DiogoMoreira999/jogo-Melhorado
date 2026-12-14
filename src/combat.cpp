@@ -5,6 +5,8 @@
 #include <cmath>
 #include <vector>
 
+// Escolhe o tipo e uma posição para um inimigo fora da zona imediata do jogador.
+// Só cria a entidade quando a posição passa as verificações de limites e colisão.
 static void SpawnEnemy(GameState& G){
     const float worldW = static_cast<float>(gMapaW) * gTileW;
     const float worldH = static_cast<float>(gMapaH) * gTileH;
@@ -33,6 +35,8 @@ static void SpawnEnemy(GameState& G){
     }
 }
 
+// Controla o ritmo e a quantidade de inimigos criados ao longo da partida.
+// O nível aumenta a dificuldade e reduz o intervalo entre vagas.
 void UpdateSpawning(GameState& G, float dt){
     gSpawnTimer -= dt;
     const int tier = G.run.level / 5;
@@ -43,6 +47,8 @@ void UpdateSpawning(GameState& G, float dt){
     gSpawnTimer = interval;
 }
 
+// Atualiza o ataque automático, desloca projéteis e deteta impactos em paredes ou inimigos.
+// Os inimigos derrotados são convertidos em objetos de experiência.
 void UpdateWeapon(GameState& G, float dt){
     if(G.selPlayer != CAVALEIRO){
         // A arma base aponta automaticamente para o inimigo mais próximo.
@@ -112,6 +118,8 @@ void UpdateWeapon(GameState& G, float dt){
     for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
 }
 
+// Executa as habilidades desbloqueadas: lâminas orbitais, raio e nova.
+// Também atualiza os temporizadores visuais e recolhe as recompensas dos inimigos atingidos.
 void UpdateAbilities(GameState& G, float dt){
     // As três habilidades extras só funcionam depois de serem escolhidas numa carta.
     std::vector<EnemyDrop> drops;
@@ -155,6 +163,8 @@ void UpdateAbilities(GameState& G, float dt){
     for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
 }
 
+// Atrai as gemas de experiência quando o jogador está suficientemente perto.
+// Ao recolher uma gema, adiciona o respetivo valor de XP e remove-a do mundo.
 void UpdateExperience(GameState& G, float dt){
     // Gemas próximas são atraídas; ao tocar no jogador, dão experiência.
     const Vector2 player = PlayerCenter();
