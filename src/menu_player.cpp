@@ -30,13 +30,25 @@ Rectangle Card(int index){ return { 190.0f + index * 280.0f, 215.0f, 240.0f, 350
 bool Clicked(Rectangle rectangle){ return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON); }
 }
 
+// Liberta as texturas de pré-visualização antes de destruir o contexto gráfico.
+// A função também repõe o estado para permitir carregar novamente o menu, se necessário.
+void MenuPlayer_Unload(){
+    for (Texture2D& preview : gPreviews){
+        if (preview.id) UnloadTexture(preview);
+        preview = {};
+    }
+    gLoaded = false;
+}
+
 // Processa seleção por rato/teclado e inicia uma partida com o personagem escolhido.
 void MenuPlayer_Update(GameState& G, float){
     LoadPreviews();
     for (int i=0; i<2; ++i) if (Clicked(Card(i))) G.selPlayer = i;
 
-    if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 2;
-    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 1) % 2;
+    // Mantém a seleção dentro dos dois personagens disponíveis, respeitando o sentido da tecla.
+    const int playerCount = 2;
+    if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % playerCount;
+    if (IsKeyPressed(KEY_LEFT))  G.selPlayer = (G.selPlayer + playerCount - 1) % playerCount;
 
     // Começar uma partida nova limpa a anterior, inicializa o mapa e entra diretamente no jogo.
     const Rectangle startButton{330, 640, 240, 62};
