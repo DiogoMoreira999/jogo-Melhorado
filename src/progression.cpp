@@ -88,12 +88,21 @@ void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
 
 // Soma XP e trata a subida de nível, incluindo a geração das cartas de melhoria.
 void AddExperience(GameState& G, int amount){
+    // Ignora recompensas inválidas e preserva o excedente de XP entre vários níveis.
+    if (amount <= 0) return;
     G.run.xp += amount;
-    if (G.run.xp >= G.run.xpToNextLevel){
+
+    // Um único pickup pode ultrapassar vários requisitos de nível.
+    while (G.run.xp >= G.run.xpToNextLevel){
         G.run.xp -= G.run.xpToNextLevel;
         ++G.run.level;
         // Arredondar para cima a múltiplos de cinco garante que o requisito acaba em 0 ou 5.
         G.run.xpToNextLevel = ((int)std::ceil((G.run.xpToNextLevel * 1.28f + 4.0f) / 5.0f)) * 5;
+        ++G.run.pendingUpgradeChoices;
+    }
+
+    // Apresenta a primeira escolha; as restantes são mostradas uma a uma após cada seleção.
+    if (G.run.pendingUpgradeChoices > 0 && !G.run.choosingUpgrade){
         G.run.choosingUpgrade = true;
         GenerateUpgradeOffers(G);
     }
