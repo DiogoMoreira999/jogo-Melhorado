@@ -6,12 +6,14 @@
 #include <iterator>
 #include <string>
 
+// Lê um ficheiro de texto completo; devolve uma string vazia se não for possível abri-lo.
 static std::string LerFicheiroTexto(const char* caminho) {
     std::ifstream ficheiro(caminho);
     if (!ficheiro) return {};
     return std::string((std::istreambuf_iterator<char>(ficheiro)), {});
 }
 
+// Confirma dimensões, quantidade de células e intervalo de GIDs de uma layer do Tiled.
 static bool ValidarLayerTiles(const json& layer, int mapaW, int mapaH,
                               int firstgid, int tilecount, const char* nome) {
     if (!layer.is_object() ||
@@ -46,6 +48,7 @@ static bool ValidarLayerTiles(const json& layer, int mapaW, int mapaH,
     return true;
 }
 
+// Valida os objetos da layer Collision e impede coordenadas inválidas ou fora do mapa.
 static bool ValidarColisores(const json& layers, float worldW, float worldH) {
     for (const auto& layer : layers) {
         if (layer.value("type", "") != "objectgroup" ||
@@ -82,6 +85,7 @@ static bool ValidarColisores(const json& layers, float worldW, float worldH) {
     return true;
 }
 
+// Converte cada GID numa posição do atlas e desenha o tile na respetiva célula do mundo.
 static void DesenharLayerTiles(Texture2D atlas, int firstgid, int colunasAtlas,
                                int tileW, int tileH, int mapaW, int mapaH,
                                const json& layer) {
@@ -100,6 +104,8 @@ static void DesenharLayerTiles(Texture2D atlas, int firstgid, int colunasAtlas,
     }
 }
 
+// Carrega e valida o JSON, o tileset, o atlas, as layers e os colisores do mapa.
+// Em qualquer falha, chama Map_Unload para evitar recursos ou dados parciais.
 bool Map_Load() {
     Map_Unload();
     const char* CAMINHO_MAPA = "assets/maps/map.json";
@@ -234,19 +240,23 @@ bool Map_Load() {
     return false;
 }
 
+// Desenha a layer de chão, que fica por baixo das restantes entidades.
 void Map_DrawGround() {
     if (!gLayerGround.is_null())
         DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerGround);
 }
+// Desenha a layer decorativa intermédia.
 void Map_DrawDecor() {
     if (!gLayerDecor.is_null())
         DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerDecor);
 }
+// Desenha a layer superior, usada para elementos que devem tapar o jogador.
 void Map_DrawOver() {
     if (!gLayerOver.is_null())
         DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerOver);
 }
 
+// Liberta a textura do atlas e reinicializa todos os dados associados ao mapa.
 void Map_Unload() {
     if (gAtlas.id) UnloadTexture(gAtlas);
     gAtlas = {};
