@@ -50,6 +50,8 @@ int main(){
     EndDrawing();
   }
 
+  // Liberta também as pré-visualizações do menu enquanto o contexto gráfico ainda existe.
+  MenuPlayer_Unload();
   if (G.jogoInicializado) Jogo_Unload(G);
   CloseWindow();
 }
