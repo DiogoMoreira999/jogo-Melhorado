@@ -4,6 +4,7 @@
 #include "raymath.h"
 #include <cmath>
 
+// Desenha uma barra de progresso e limita a percentagem ao intervalo [0, 1].
 static void DrawBar(int x,int y,int w,int h,float pct, Color fill){
     DrawRectangleLines(x, y, w, h, RAYWHITE);
     float pctClamped = Clamp(pct, 0.0f, 1.0f);
@@ -13,6 +14,8 @@ static void DrawBar(int x,int y,int w,int h,float pct, Color fill){
 
 
 
+// Desenha o HUD e, quando necessário, o painel de escolha de melhorias.
+// Esta função é chamada depois de sair do modo de câmara, para usar coordenadas do ecrã.
 void GameUI_Draw(GameState& G) {
     // HUD em coordenadas fixas do ecrã (fora de BeginMode2D/EndMode2D)
     auto& S = G.stats;
