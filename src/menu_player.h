@@ -5,3 +5,5 @@
 void MenuPlayer_Update(GameState& G, float dt);
 // Desenha as opções e pré-visualizações das personagens.
 void MenuPlayer_Draw  (GameState& G);
+// Liberta as texturas de pré-visualização carregadas pelo menu.
+void MenuPlayer_Unload();
