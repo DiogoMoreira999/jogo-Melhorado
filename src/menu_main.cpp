@@ -16,12 +16,14 @@ void Button(Rectangle rectangle, const char* label){
 }
 }
 
+// Trata as ações do menu principal e muda para a seleção de personagem ou fecha a janela.
 void MenuMain_Update(GameState& G, float){
     // ENTER é uma alternativa ao clique para iniciar o jogo.
     if (Clicked({330, 355, 240, 70}) || IsKeyPressed(KEY_ENTER)) G.screen = MENU_PLAYER;
     if (Clicked({330, 445, 240, 55}) || IsKeyPressed(KEY_ESCAPE)) CloseWindow();
 }
 
+// Desenha o título e os botões do menu principal.
 void MenuMain_Draw(GameState&){
     // Este é o primeiro ecrã apresentado ao abrir o jogo.
     ClearBackground(Color{12, 20, 42, 255});
