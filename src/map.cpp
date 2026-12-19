@@ -1,4 +1,5 @@
 #include "jogo_internal.h"
+#include "game_rules.h"
 #include "raylib.h"
 #include <algorithm>
 #include <cmath>
@@ -39,7 +40,7 @@ static bool ValidarLayerTiles(const json& layer, int mapaW, int mapaH,
             return false;
         }
         const long long gid = data[i].get<long long>();
-        if (gid < 0 || (gid != 0 && (gid < firstgid || gid > maxGid))) {
+        if (!IsValidTileGid(gid, firstgid, tilecount)) {
             TraceLog(LOG_ERROR, "Layer '%s': GID %lld invalido na celula %zu",
                      nome, gid, i);
             return false;
