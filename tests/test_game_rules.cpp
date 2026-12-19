@@ -1,0 +1,37 @@
+#include "../src/game_rules.h"
+#include <cassert>
+#include <cmath>
+#include <iostream>
+
+int main(){
+    // XP suficiente para dois níveis: o excedente e os níveis pendentes têm de persistir.
+    RunStats run{};
+    const int gained = AccumulateExperience(run, 42);
+    assert(gained == 2);
+    assert(run.level == 3);
+    assert(run.xp == 2);
+    assert(run.pendingLevels == 2);
+    assert(run.xpToNextLevel == 35);
+
+    // XP insuficiente não deve alterar o nível nem perder o valor recebido.
+    const int noLevel = AccumulateExperience(run, 10);
+    assert(noLevel == 0);
+    assert(run.xp == 12);
+    assert(run.pendingLevels == 2);
+
+    // O dano base e o dano escalado usam arredondamento inteiro consistente.
+    assert(CalculateScaledDamage(25.0f, 1.0f) == 25);
+    assert(CalculateScaledDamage(25.0f, 1.5f) == 38);
+
+    // Mana suficiente é consumida; saldo insuficiente não permite a ação.
+    PlayerStats player{};
+    player.maxMana = 100;
+    player.mana = 8.0f;
+    assert(TryConsumeMana(player, 8.0f));
+    assert(player.mana == 0.0f);
+    assert(!TryConsumeMana(player, 0.1f));
+    assert(player.mana >= 0.0f);
+
+    std::cout << "Todos os testes de regras passaram.\\n";
+    return 0;
+}
