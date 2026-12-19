@@ -32,6 +32,15 @@ int main(){
     assert(!TryConsumeMana(player, 0.1f));
     assert(player.mana >= 0.0f);
 
+    // A regeneração é fracionária e nunca ultrapassa a mana máxima.
+    player.mana = 5.0f;
+    player.manaRegenPs = 10.0f;
+    RegenerateMana(player, 1.0f);
+    assert(player.mana == 15.0f);
+    player.mana = 99.0f;
+    RegenerateMana(player, 1.0f);
+    assert(player.mana == 100.0f);
+
     // Dano reduz a vida e só assinala a morte na transição para zero.
     float enemyHealth = 30.0f;
     assert(!ApplyDamageToHealth(enemyHealth, 12.0f));
