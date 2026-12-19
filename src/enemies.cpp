@@ -142,8 +142,6 @@ static bool FindPath(const Enemy& enemy, Vector2 target, std::vector<Vector2>& r
     return !result.empty();
 }
 
-// A textura do slime é carregada uma só vez e partilhada por todos os inimigos.
-// Carrega a textura partilhada pelos inimigos; evita carregar a mesma imagem várias vezes.
 void Enemies_Load() {
     // Os inimigos usam formas vetoriais distintas; não dependem de sprites externos.
 }
@@ -357,7 +355,7 @@ void Enemies_Draw() {
     }
 }
 
-// Remove todas as entidades e liberta a textura partilhada do módulo.
+// Remove todas as entidades e reinicia o estado do módulo.
 void Enemies_Unload() {
     gEnemies.clear();
     gAnimationTime = 0.0f;
