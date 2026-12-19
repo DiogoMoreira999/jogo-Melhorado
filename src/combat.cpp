@@ -85,7 +85,7 @@ void UpdateWeapon(GameState& G, float dt){
 
         // Percorre o trajeto em pequenos passos para não atravessar paredes/inimigos num frame.
         const float distance = Vector2Distance(previous, next);
-        const int steps = std::max(1, (int)std::ceil(distance / 4.0f));
+        const int steps = std::max(1, (int)std::ceil(distance / 6.0f));
         bool collision = false;
 
         for (int step = 1; step <= steps; ++step){
