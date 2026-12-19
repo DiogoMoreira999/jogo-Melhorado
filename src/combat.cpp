@@ -88,7 +88,7 @@ void UpdateWeapon(GameState& G, float dt){
         const float distance = Vector2Distance(previous, next);
         const int steps = std::max(1, (int)std::ceil(distance / 6.0f));
         bool collision = false;
-        Vector2 freeEnd = next;
+        Vector2 freeEnd = previous;
 
         for (int step = 1; step <= steps; ++step){
             const float t = (float)step / (float)steps;
