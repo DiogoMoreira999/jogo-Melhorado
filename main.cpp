@@ -1,7 +1,6 @@
 #include "raylib.h"
 #include "src/game.h"
 #include "src/menu_player.h"
-#include "src/menu_map.h"
 #include "src/pause.h"
 #include "src/jogo.h"
 #include "src/options.h"
@@ -27,7 +26,6 @@ int main(){
     switch(G.screen){
       case MENU_MAIN:     MenuMain_Update(G, dt);     break;
       case MENU_PLAYER:   MenuPlayer_Update(G, dt);   break;
-      case MENU_MAP:      MenuMap_Update(G, dt);      break;
       case JOGO:          Jogo_Update(G, dt);         break;
       case PAUSE:         Pause_Update(G, dt);        break;
       case OPTIONS:       Options_Update(G, dt);      break;
@@ -40,7 +38,6 @@ int main(){
     switch(G.screen){
       case MENU_MAIN:     MenuMain_Draw(G);             break;
       case MENU_PLAYER:   MenuPlayer_Draw(G);           break;
-      case MENU_MAP:      MenuMap_Draw(G);              break;
       case JOGO:          Jogo_Draw(G);                 break;
       case PAUSE:         Jogo_Draw(G); Pause_Draw(G);  break;
       case OPTIONS:       Options_Draw(G);              break;
@@ -51,5 +48,6 @@ int main(){
   }
 
   if (G.jogoInicializado) Jogo_Unload(G);
+  MenuPlayer_Unload();
   CloseWindow();
 }

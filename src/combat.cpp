@@ -1,9 +1,12 @@
 #include "jogo_internal.h"
+#include "game_rules.h"
 #include "enemies.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <climits>
+#include <limits>
 
 // Escolhe o tipo e uma posição para um inimigo fora da zona imediata do jogador.
 // Só cria a entidade quando a posição passa as verificações de limites e colisão.
@@ -59,13 +62,16 @@ void UpdateWeapon(GameState& G, float dt){
             if (Enemies_GetNearest(player, 650.0f, target)){
                 const int projectileCount = 1 + G.run.extraProjectiles;
                 const Vector2 baseDirection = Vector2Normalize(Vector2Subtract(target, player));
-                for (int i=0; i<projectileCount; ++i){
-                    const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
-                    const float c = std::cos(spread), s = std::sin(spread);
-                    const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
-                    gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+                const float manaCost = G.selPlayer == MAGO ? 8.0f : 0.0f;
+                if (TryConsumeMana(G.stats, manaCost)){
+                    for (int i=0; i<projectileCount; ++i){
+                        const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
+                        const float c = std::cos(spread), s = std::sin(spread);
+                        const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
+                        gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+                    }
+                    gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
                 }
-                gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
             }
         }
     }
@@ -77,10 +83,12 @@ void UpdateWeapon(GameState& G, float dt){
         projectile.life -= dt;
         if (projectile.life <= 0.0f) continue;
 
-        // Percorre o trajeto em pequenos passos para não atravessar paredes/inimigos num frame.
+        // Amostra apenas a colisão com paredes; o impacto em inimigos é testado uma vez
+        // através do segmento livre, evitando percorrer o vetor de inimigos por amostra.
         const float distance = Vector2Distance(previous, next);
-        const int steps = std::max(1, (int)std::ceil(distance / 4.0f));
+        const int steps = std::max(1, (int)std::ceil(distance / 6.0f));
         bool collision = false;
+        Vector2 freeEnd = previous;
 
         for (int step = 1; step <= steps; ++step){
             const float t = (float)step / (float)steps;
@@ -88,34 +96,24 @@ void UpdateWeapon(GameState& G, float dt){
                 previous.x + (next.x - previous.x) * t,
                 previous.y + (next.y - previous.y) * t
             };
-
-            bool hitWall = false;
-            for (const Rectangle& wall : gColisores){
-                if (CheckCollisionCircleRec(sample, 6.0f, wall)){
-                    hitWall = true;
-                    break;
-                }
-            }
-
-            if (hitWall){
-                projectile.life = 0.0f;
+            if (ProjectileHitsWall(sample, 6.0f)){
                 collision = true;
                 break;
             }
-
-            if (Enemies_HitCircle(sample, 9.0f, projectile.damage, drops, G)){
-                projectile.life = 0.0f;
-                collision = true;
-                break;
-            }
+            freeEnd = sample;
         }
 
+        if (Enemies_HitSegment(previous, freeEnd, 9.0f, projectile.damage, drops, G)){
+            projectile.life = 0.0f;
+            collision = true;
+        }
+        if (collision) projectile.life = 0.0f;
         if (!collision) projectile.position = next;
     }
     gProjectiles.erase(std::remove_if(gProjectiles.begin(), gProjectiles.end(), [](const Projectile& projectile){
         return projectile.life <= 0.0f;
     }), gProjectiles.end());
-    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+    for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
 }
 
 // Executa as habilidades desbloqueadas: lâminas orbitais, raio e nova.
@@ -160,7 +158,23 @@ void UpdateAbilities(GameState& G, float dt){
     }
     gLightningFlash = std::max(0.0f, gLightningFlash - dt);
     gNovaFlash = std::max(0.0f, gNovaFlash - dt);
-    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+    for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
+}
+
+// Mantém um limite de 500 gemas; quando está cheio, agrega o XP à gema mais próxima.
+void AddXpGem(Vector2 position, int value){
+    if (value <= 0) return;
+    if (gXpGems.size() < 500){
+        gXpGems.push_back({position, value});
+        return;
+    }
+    XpGem* nearest = nullptr;
+    float bestDistance = std::numeric_limits<float>::max();
+    for (XpGem& gem : gXpGems){
+        const float distance = Vector2Distance(position, gem.position);
+        if (distance < bestDistance){ bestDistance = distance; nearest = &gem; }
+    }
+    if (nearest) nearest->value = (value > INT_MAX - nearest->value) ? INT_MAX : nearest->value + value;
 }
 
 // Atrai as gemas de experiência quando o jogador está suficientemente perto.

@@ -1,4 +1,5 @@
 #include "jogo_internal.h"
+#include "game_rules.h"
 #include "raylib.h"
 #include <algorithm>
 #include <cmath>
@@ -32,14 +33,13 @@ static bool ValidarLayerTiles(const json& layer, int mapaW, int mapaH,
         return false;
     }
 
-    const long long maxGid = static_cast<long long>(firstgid) + tilecount - 1;
     for (size_t i = 0; i < data.size(); ++i) {
         if (!data[i].is_number_integer()) {
             TraceLog(LOG_ERROR, "Layer '%s': GID nao inteiro na celula %zu", nome, i);
             return false;
         }
         const long long gid = data[i].get<long long>();
-        if (gid < 0 || (gid != 0 && (gid < firstgid || gid > maxGid))) {
+        if (!IsValidTileGid(gid, firstgid, tilecount)) {
             TraceLog(LOG_ERROR, "Layer '%s': GID %lld invalido na celula %zu",
                      nome, gid, i);
             return false;
@@ -90,8 +90,23 @@ static void DesenharLayerTiles(Texture2D atlas, int firstgid, int colunasAtlas,
                                int tileW, int tileH, int mapaW, int mapaH,
                                const json& layer) {
     const auto& data = layer["data"];
-    for (int y = 0; y < mapaH; ++y) {
-        for (int x = 0; x < mapaW; ++x) {
+
+    // A câmara já está ativa neste ponto; converte os cantos do ecrã para o mundo.
+    const Vector2 worldTopLeft = GetScreenToWorld2D({0.0f, 0.0f}, gCam);
+    const Vector2 worldBottomRight = GetScreenToWorld2D(
+        {(float)GetScreenWidth(), (float)GetScreenHeight()}, gCam);
+    const float minWorldX = std::min(worldTopLeft.x, worldBottomRight.x);
+    const float maxWorldX = std::max(worldTopLeft.x, worldBottomRight.x);
+    const float minWorldY = std::min(worldTopLeft.y, worldBottomRight.y);
+    const float maxWorldY = std::max(worldTopLeft.y, worldBottomRight.y);
+    // Margem de uma célula para não cortar tiles parcialmente visíveis nas extremidades.
+    const int firstX = std::max(0, (int)std::floor(minWorldX / tileW) - 1);
+    const int lastX = std::min(mapaW, (int)std::ceil(maxWorldX / tileW) + 1);
+    const int firstY = std::max(0, (int)std::floor(minWorldY / tileH) - 1);
+    const int lastY = std::min(mapaH, (int)std::ceil(maxWorldY / tileH) + 1);
+
+    for (int y = firstY; y < lastY; ++y) {
+        for (int x = firstX; x < lastX; ++x) {
             const int gid = data[y * mapaW + x].get<int>();
             if (gid == 0) continue;
             const int idx = gid - firstgid;
@@ -258,6 +273,7 @@ void Map_DrawOver() {
 
 // Liberta a textura do atlas e reinicializa todos os dados associados ao mapa.
 void Map_Unload() {
+    InvalidateColliderIndex();
     if (gAtlas.id) UnloadTexture(gAtlas);
     gAtlas = {};
     gMapa = json();

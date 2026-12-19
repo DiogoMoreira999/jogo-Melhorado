@@ -30,13 +30,22 @@ Rectangle Card(int index){ return { 190.0f + index * 280.0f, 215.0f, 240.0f, 350
 bool Clicked(Rectangle rectangle){ return CheckCollisionPointRec(GetMousePosition(), rectangle) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON); }
 }
 
+// Liberta cada pré-visualização válida e permite carregá-la novamente se o menu reabrir.
+void MenuPlayer_Unload(){
+    for (Texture2D& preview : gPreviews){
+        if (preview.id) UnloadTexture(preview);
+        preview = {};
+    }
+    gLoaded = false;
+}
+
 // Processa seleção por rato/teclado e inicia uma partida com o personagem escolhido.
 void MenuPlayer_Update(GameState& G, float){
     LoadPreviews();
     for (int i=0; i<2; ++i) if (Clicked(Card(i))) G.selPlayer = i;
 
     if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 2;
-    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 1) % 2;
+    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 2 - 1) % 2; // Decrementa e faz wrap para o último personagem.
 
     // Começar uma partida nova limpa a anterior, inicializa o mapa e entra diretamente no jogo.
     const Rectangle startButton{330, 640, 240, 62};

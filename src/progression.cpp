@@ -1,4 +1,5 @@
 #include "jogo_internal.h"
+#include "game_rules.h"
 #include "raylib.h"
 #include <algorithm>
 #include <cmath>
@@ -58,7 +59,8 @@ void GenerateUpgradeOffers(GameState& G){
         bool duplicate;
         do {
             offer = static_cast<UpgradeType>(GetRandomValue(0, UPGRADE_NOVA));
-            duplicate = G.selPlayer == CAVALEIRO && offer == UPGRADE_EXTRA_PROJECTILE;
+            duplicate = G.selPlayer == CAVALEIRO &&
+                        (offer == UPGRADE_EXTRA_PROJECTILE || offer == UPGRADE_ATTACK_SPEED);
             for (int j=0; j<i; ++j) if (G.run.offers[j] == offer) duplicate = true;
         } while (duplicate);
         G.run.offers[i] = offer;
@@ -88,14 +90,13 @@ void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
 
 // Soma XP e trata a subida de nível, incluindo a geração das cartas de melhoria.
 void AddExperience(GameState& G, int amount){
-    G.run.xp += amount;
-    if (G.run.xp >= G.run.xpToNextLevel){
-        G.run.xp -= G.run.xpToNextLevel;
-        ++G.run.level;
-        // Arredondar para cima a múltiplos de cinco garante que o requisito acaba em 0 ou 5.
-        G.run.xpToNextLevel = ((int)std::ceil((G.run.xpToNextLevel * 1.28f + 4.0f) / 5.0f)) * 5;
-        G.run.choosingUpgrade = true;
+    // A regra pura também é testada na suite independente da raylib.
+    AccumulateExperience(G.run, amount);
+
+    // Uma única escolha fica ativa de cada vez; as restantes são apresentadas em fila.
+    if (!G.run.choosingUpgrade && G.run.pendingLevels > 0){
         GenerateUpgradeOffers(G);
+        G.run.choosingUpgrade = true;
     }
 }
 

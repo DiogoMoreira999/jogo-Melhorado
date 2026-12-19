@@ -1,6 +1,6 @@
 #pragma once
-// Ecrãs possíveis. O MENU_MAP foi mantido por compatibilidade, mas já não faz parte do fluxo normal.
-enum ScreenId { MENU_MAIN, MENU_PLAYER, MENU_MAP, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
+// Ecrãs efetivamente utilizados pela aplicação.
+enum ScreenId { MENU_MAIN, MENU_PLAYER, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
 // Atributos do personagem: valores máximos/base e valores atuais durante a partida.
 struct PlayerStats {
@@ -12,17 +12,7 @@ struct PlayerStats {
     // Runtime
     int   hp;
     float stamina;
-    int   mana;
-};
-
-// Parâmetros de configuração de inimigos mantidos no estado geral do jogo.
-struct EnemyStats {
-  int   hp;            // pontos de vida
-  int   damage;        // dano por contacto (subtraído ao HP do player por “toque” válido)
-  float patrolSpeed;   // velocidade em patrulha (px/s) — movimento só no eixo X
-  float chaseSpeed;    // velocidade em perseguição (px/s) — direção normalizada para o player
-  float aggroRadius;   // raio de deteção (px) — se o player entrar aqui, muda para “Chase”
-  float touchCooldown; // intervalo mínimo entre toques que causam dano (segundos)
+    float mana;
 };
 
 // Classes jogáveis disponíveis e usadas para selecionar atributos e sprites.
@@ -62,6 +52,7 @@ struct RunStats {
     int level = 1;
     int xp = 0;
     int xpToNextLevel = 15;
+    int pendingLevels = 0; // Níveis acumulados que ainda aguardam uma escolha de melhoria.
     int kills = 0;
 
     // Multiplicadores e níveis das habilidades desbloqueadas na partida atual.
@@ -84,9 +75,7 @@ struct RunStats {
 struct GameState {
     ScreenId screen = MENU_MAIN;
     int selPlayer = 0;
-    int selMap = 0;
     bool jogoInicializado = false;
     PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
-    EnemyStats enemyStats{}; // por valor; começa zerado até o mapa definir os stats dos inimigos
     RunStats run{};
 };

@@ -160,6 +160,12 @@ extern Vector2 gLightningPosition;
 Vector2 PlayerCenter();
 Vector2 CalcularDeslocamento(float velPxSeg, float dt);
 void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
+// Invalida o índice espacial quando o mapa substitui a lista de colisores.
+void InvalidateColliderIndex();
+// Consulta apenas colisores próximos de um círculo de projétil.
+bool ProjectileHitsWall(Vector2 center, float radius);
+// Consulta colisão de uma área retangular com os obstáculos próximos.
+bool Map_AreaCollides(const Rectangle& area);
 Rectangle RectCentrado(float cx, float cy, float w, float h);
 bool CarregarSpritesDoPlayerIndex(int selPlayer);
 PlayerStats BaseStatsFor(PlayerClass c);
@@ -175,6 +181,8 @@ void UpdateSpawning(GameState& G, float dt);
 void UpdateWeapon(GameState& G, float dt);
 void UpdateAbilities(GameState& G, float dt);
 void UpdateExperience(GameState& G, float dt);
+// Adiciona uma gema respeitando o limite de entidades e preservando o XP total.
+void AddXpGem(Vector2 position, int value);
 void Camera_Update(float worldW, float worldH);
 void GameUI_Draw(GameState& G);
 

@@ -2,6 +2,7 @@
 #include "jogo.h"
 #include "enemies.h"
 #include "jogo_internal.h"
+#include "game_rules.h"
 
 #include "raylib.h"
 #include "raymath.h"    // Clamp, Vector2Length, etc.
@@ -99,12 +100,17 @@ void Jogo_Update(GameState& G, float dt){
             if (IsKeyPressed(KEY_ONE + i) ||
                 (CheckCollisionPointRec(GetMousePosition(), card) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))){
                 ApplyUpgrade(G, G.run.offers[i], G.run.offerRarities[i]);
-                G.run.choosingUpgrade = false;
+                --G.run.pendingLevels;
+                G.run.choosingUpgrade = G.run.pendingLevels > 0;
+                if (G.run.choosingUpgrade) GenerateUpgradeOffers(G);
                 return;
             }
         }
         return;
     }
+
+    // A mana só existe para o Mago; limita sempre o valor ao intervalo [0, maxMana].
+    RegenerateMana(G.stats, dt);
 
     // Atalhos do jogo
     if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P)) {
@@ -114,13 +120,10 @@ void Jogo_Update(GameState& G, float dt){
 
     if(IsKeyPressed(KEY_SPACE)){
         float raio = 50.0f;
-        int dano = 25;
+        const int dano = CalculateScaledDamage(25.0f, G.run.damageMultiplier);
         std::vector<EnemyDrop> drops;
-        int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
-        for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
-        if (n > 0){
-            G.enemyStats.hp -= dano;
-        }
+        Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
+        for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
     }
 
     if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
