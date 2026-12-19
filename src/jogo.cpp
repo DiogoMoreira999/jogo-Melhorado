@@ -110,8 +110,8 @@ void Jogo_Update(GameState& G, float dt){
 
     // A mana só existe para o Mago; limita sempre o valor ao intervalo [0, maxMana].
     if (G.stats.maxMana > 0){
-        G.stats.mana = std::min(G.stats.maxMana,
-            G.stats.mana + (int)std::floor(G.stats.manaRegenPs * dt));
+        G.stats.mana = std::min((float)G.stats.maxMana,
+            G.stats.mana + G.stats.manaRegenPs * dt);
     }
 
     // Atalhos do jogo
