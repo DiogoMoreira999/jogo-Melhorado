@@ -32,6 +32,22 @@ int main(){
     assert(!TryConsumeMana(player, 0.1f));
     assert(player.mana >= 0.0f);
 
+    // Dano reduz a vida e só assinala a morte na transição para zero.
+    float enemyHealth = 30.0f;
+    assert(!ApplyDamageToHealth(enemyHealth, 12.0f));
+    assert(enemyHealth == 18.0f);
+    assert(ApplyDamageToHealth(enemyHealth, 20.0f));
+    assert(enemyHealth == 0.0f);
+    assert(!ApplyDamageToHealth(enemyHealth, 5.0f));
+
+    // A broad-phase AABB e a validação de GIDs mantêm os limites corretos.
+    assert(AabbOverlaps(0, 0, 10, 10, 9, 9, 10, 10));
+    assert(!AabbOverlaps(0, 0, 10, 10, 10, 0, 5, 5));
+    assert(IsValidTileGid(0, 1, 100));
+    assert(IsValidTileGid(100, 1, 100));
+    assert(!IsValidTileGid(101, 1, 100));
+    assert(!IsValidTileGid(-1, 1, 100));
+
     std::cout << "Todos os testes de regras passaram.\\n";
     return 0;
 }
