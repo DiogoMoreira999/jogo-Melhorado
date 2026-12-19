@@ -1,4 +1,5 @@
 #include "enemies.h"
+#include "jogo_internal.h"
 #include "game_rules.h"
 #include "raymath.h"
 
@@ -97,8 +98,7 @@ static bool FindPath(const Enemy& enemy, Vector2 target, std::vector<Vector2>& r
         if (candidate.x < 0.0f || candidate.y < 0.0f ||
             candidate.x + candidate.width > width * gTileW ||
             candidate.y + candidate.height > height * gTileH) return false;
-        for (const Rectangle& wall : gColisores)
-            if (Intersects(candidate, wall)) return false;
+        if (Map_AreaCollides(candidate)) return false;
         return true;
     };
 
