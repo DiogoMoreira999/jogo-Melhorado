@@ -16,7 +16,7 @@
                 "args": [
                     "RAYLIB_PATH=C:/raylib/raylib",
                     "PROJECT_NAME=jogo",
-                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/player.cpp src/progression.cpp src/combat.cpp src/camera.cpp src/game_ui.cpp src/map.cpp src/menu_main.cpp src/menu_map.cpp src/menu_player.cpp src/options.cpp src/pause.cpp",
+                    "OBJS=*.cpp src/death_screen.cpp src/enemies.cpp src/game.cpp src/jogo.cpp src/player.cpp src/progression.cpp src/combat.cpp src/camera.cpp src/game_ui.cpp src/map.cpp src/menu_main.cpp src/menu_player.cpp src/options.cpp src/pause.cpp",
                     "BUILD_MODE=DEBUG"
                 ]
             },
