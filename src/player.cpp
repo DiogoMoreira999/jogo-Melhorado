@@ -50,11 +50,15 @@ std::vector<std::vector<size_t>> gColliderBuckets;
 int gColliderGridW = 0, gColliderGridH = 0;
 const std::vector<Rectangle>* gIndexedColliderList = nullptr;
 bool gColliderIndexReady = false;
+std::vector<unsigned int> gColliderVisitStamp;
+unsigned int gColliderQueryStamp = 0;
 
 void BuildColliderIndex(const std::vector<Rectangle>& colliders){
     gColliderGridW = std::max(1, (int)std::ceil((gMapaW * (float)gTileW) / COLLIDER_CELL_SIZE));
     gColliderGridH = std::max(1, (int)std::ceil((gMapaH * (float)gTileH) / COLLIDER_CELL_SIZE));
     gColliderBuckets.assign((size_t)gColliderGridW * gColliderGridH, {});
+    gColliderVisitStamp.assign(colliders.size(), 0);
+    gColliderQueryStamp = 0;
     for (size_t i = 0; i < colliders.size(); ++i){
         const Rectangle& c = colliders[i];
         const int minX = std::max(0, std::min(gColliderGridW - 1, (int)(c.x / COLLIDER_CELL_SIZE)));
@@ -79,11 +83,17 @@ std::vector<size_t> NearbyColliderIndices(const Rectangle& area,
     const int minY = std::max(0, std::min(gColliderGridH - 1, (int)(area.y / COLLIDER_CELL_SIZE)));
     const int maxX = std::max(0, std::min(gColliderGridW - 1, (int)((area.x + area.width) / COLLIDER_CELL_SIZE)));
     const int maxY = std::max(0, std::min(gColliderGridH - 1, (int)((area.y + area.height) / COLLIDER_CELL_SIZE)));
-    std::vector<unsigned char> seen(colliders.size(), 0);
+    if (++gColliderQueryStamp == 0){
+        std::fill(gColliderVisitStamp.begin(), gColliderVisitStamp.end(), 0);
+        gColliderQueryStamp = 1;
+    }
     for (int y = minY; y <= maxY; ++y)
         for (int x = minX; x <= maxX; ++x)
             for (size_t index : gColliderBuckets[(size_t)y * gColliderGridW + x])
-                if (!seen[index]) { seen[index] = 1; indices.push_back(index); }
+                if (gColliderVisitStamp[index] != gColliderQueryStamp){
+                    gColliderVisitStamp[index] = gColliderQueryStamp;
+                    indices.push_back(index);
+                }
     return indices;
 }
 }
