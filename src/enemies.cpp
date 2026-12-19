@@ -4,11 +4,14 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <queue>
+#include <limits>
 
 // Estado do mundo pertencente ao módulo jogo.cpp, necessário para a perseguição e colisões.
 extern Rectangle gHitbox;
 extern Camera2D gCam;
 extern std::vector<Rectangle> gColisores;
+extern int gMapaW, gMapaH, gTileW, gTileH;
 extern void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
 
 struct EnemyConfig {
@@ -46,6 +49,7 @@ struct Enemy {
     float touchTimer = 0.0f;
     bool faceLeft = false;
     Color tint = WHITE;
+    EnemyKind kind = EnemyKind::SLIME;
 };
 
 std::vector<Enemy> gEnemies;
@@ -66,10 +70,7 @@ Vector2 Center(const Rectangle& r) {
 // A textura do slime é carregada uma só vez e partilhada por todos os inimigos.
 // Carrega a textura partilhada pelos inimigos; evita carregar a mesma imagem várias vezes.
 void Enemies_Load() {
-    if (!gSlimeTexture.id) {
-        gSlimeTexture = LoadTexture("assets/enemies/slime/WALK.png");
-        if (gSlimeTexture.id) SetTextureFilter(gSlimeTexture, TEXTURE_FILTER_POINT);
-    }
+    // Os inimigos usam formas vetoriais distintas; não dependem de sprites externos.
 }
 
 // Verifica se o hitbox do inimigo cabe dentro do mapa e não intersecta obstáculos.
@@ -115,6 +116,7 @@ void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
     enemy.damage = std::max(1, (int)std::round(cfg.damage * (1.0f + (difficulty - 1.0f) * 0.25f)));
     enemy.xp = cfg.xp;
     enemy.tint = cfg.tint;
+    enemy.kind = kind;
     gEnemies.push_back(enemy);
 }
 
@@ -132,6 +134,14 @@ void Enemies_Update(GameState& G, float dt) {
         const Vector2 movement = Vector2Scale(direction, enemy.speed * dt);
         ResolverEixo(enemy.hit, movement.x, 0.0f, gColisores);
         ResolverEixo(enemy.hit, 0.0f, movement.y, gColisores);
+
+        // Mantém o hitbox inteiro dentro do mapa, inclusive junto às quatro margens.
+        const float worldW = static_cast<float>(gMapaW) * gTileW;
+        const float worldH = static_cast<float>(gMapaH) * gTileH;
+        if (worldW > 0.0f && worldH > 0.0f){
+            enemy.hit.x = Clamp(enemy.hit.x, 0.0f, std::max(0.0f, worldW - enemy.hit.width));
+            enemy.hit.y = Clamp(enemy.hit.y, 0.0f, std::max(0.0f, worldH - enemy.hit.height));
+        }
         enemy.faceLeft = direction.x < 0.0f;
 
         enemy.touchTimer -= dt;
@@ -184,29 +194,43 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
 // Devolve o número atual de inimigos existentes no mundo.
 int Enemies_Count() { return (int)gEnemies.size(); }
 
-// Desenha os inimigos com animação; usa círculos como alternativa se a textura falhar.
+// Desenha cada tipo com uma silhueta própria, distinguível mesmo sem depender da cor.
 void Enemies_Draw() {
-    // A animação alterna entre os quatro frames do sprite WALK.png.
-    const int frameCount = 4;
-    const int frameWidth = gSlimeTexture.id ? gSlimeTexture.width / frameCount : 0;
-    const int frame = (int)(gAnimationTime * 7.0f) % frameCount;
     for (const Enemy& enemy : gEnemies) {
-        if (!gSlimeTexture.id) {
-            DrawCircleV(Center(enemy.hit), enemy.hit.width * 0.5f, enemy.tint);
-            continue;
+        const Vector2 c = Center(enemy.hit);
+        const float half = enemy.hit.width * 0.5f;
+        switch (enemy.kind) {
+            case EnemyKind::SLIME:
+                DrawEllipse((int)c.x, (int)(c.y + 2.0f), (int)half, (int)(half * 0.72f), enemy.tint);
+                DrawCircle((int)(c.x - 4), (int)(c.y - 2), 2.0f, BLACK);
+                DrawCircle((int)(c.x + 4), (int)(c.y - 2), 2.0f, BLACK);
+                break;
+            case EnemyKind::GOBLIN:
+                DrawRectangle((int)(c.x - half * 0.65f), (int)(c.y - half * 0.65f),
+                              (int)(half * 1.3f), (int)(half * 1.3f), enemy.tint);
+                DrawTriangle({c.x - half, c.y - half * 0.4f},
+                             {c.x - half * 0.45f, c.y - half * 1.25f},
+                             {c.x - half * 0.1f, c.y - half * 0.45f}, enemy.tint);
+                DrawTriangle({c.x + half, c.y - half * 0.4f},
+                             {c.x + half * 0.45f, c.y - half * 1.25f},
+                             {c.x + half * 0.1f, c.y - half * 0.45f}, enemy.tint);
+                DrawCircle((int)(c.x - 4), (int)(c.y - 2), 2.0f, BLACK);
+                DrawCircle((int)(c.x + 4), (int)(c.y - 2), 2.0f, BLACK);
+                break;
+            case EnemyKind::SKELETON:
+                DrawCircleLines((int)c.x, (int)(c.y - half * 0.25f), half * 0.48f, enemy.tint);
+                DrawCircle((int)(c.x - 4), (int)(c.y - half * 0.3f), 2.5f, enemy.tint);
+                DrawCircle((int)(c.x + 4), (int)(c.y - half * 0.3f), 2.5f, enemy.tint);
+                DrawLineEx({c.x, c.y + 1.0f}, {c.x, c.y + half}, 3.0f, enemy.tint);
+                DrawLineEx({c.x - half * 0.55f, c.y + half * 0.25f},
+                           {c.x + half * 0.55f, c.y + half * 0.25f}, 3.0f, enemy.tint);
+                break;
         }
-        Rectangle source = { (float)(frame * frameWidth), 0.0f, (float)frameWidth, (float)gSlimeTexture.height };
-        if (enemy.faceLeft) { source.x += source.width; source.width = -source.width; }
-        DrawTexturePro(gSlimeTexture, source,
-            { enemy.hit.x - 6.0f, enemy.hit.y - 10.0f, enemy.hit.width + 12.0f, enemy.hit.height + 16.0f },
-            { 0.0f, 0.0f }, 0.0f, enemy.tint);
     }
 }
 
 // Remove todas as entidades e liberta a textura partilhada do módulo.
 void Enemies_Unload() {
     gEnemies.clear();
-    if (gSlimeTexture.id) UnloadTexture(gSlimeTexture);
-    gSlimeTexture = {};
     gAnimationTime = 0.0f;
 }
