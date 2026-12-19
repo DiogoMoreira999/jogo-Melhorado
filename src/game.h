@@ -15,16 +15,6 @@ struct PlayerStats {
     int   mana;
 };
 
-// Parâmetros de configuração de inimigos mantidos no estado geral do jogo.
-struct EnemyStats {
-  int   hp;            // pontos de vida
-  int   damage;        // dano por contacto (subtraído ao HP do player por “toque” válido)
-  float patrolSpeed;   // velocidade em patrulha (px/s) — movimento só no eixo X
-  float chaseSpeed;    // velocidade em perseguição (px/s) — direção normalizada para o player
-  float aggroRadius;   // raio de deteção (px) — se o player entrar aqui, muda para “Chase”
-  float touchCooldown; // intervalo mínimo entre toques que causam dano (segundos)
-};
-
 // Classes jogáveis disponíveis e usadas para selecionar atributos e sprites.
 enum PlayerClass {
     CAVALEIRO,
@@ -62,6 +52,7 @@ struct RunStats {
     int level = 1;
     int xp = 0;
     int xpToNextLevel = 15;
+    int pendingLevels = 0; // Níveis acumulados que ainda aguardam uma escolha de melhoria.
     int kills = 0;
 
     // Multiplicadores e níveis das habilidades desbloqueadas na partida atual.
@@ -87,6 +78,5 @@ struct GameState {
     int selMap = 0;
     bool jogoInicializado = false;
     PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
-    EnemyStats enemyStats{}; // por valor; começa zerado até o mapa definir os stats dos inimigos
     RunStats run{};
 };
