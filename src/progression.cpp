@@ -1,4 +1,5 @@
 #include "jogo_internal.h"
+#include "game_rules.h"
 #include "raylib.h"
 #include <algorithm>
 #include <cmath>
@@ -89,17 +90,8 @@ void ApplyUpgrade(GameState& G, UpgradeType upgrade, Rarity rarity){
 
 // Soma XP e trata a subida de nível, incluindo a geração das cartas de melhoria.
 void AddExperience(GameState& G, int amount){
-    if (amount <= 0) return;
-    G.run.xp += amount;
-
-    // Processa todos os níveis ganhos, mantendo o excedente de XP.
-    while (G.run.xp >= G.run.xpToNextLevel){
-        G.run.xp -= G.run.xpToNextLevel;
-        ++G.run.level;
-        ++G.run.pendingLevels;
-        // Arredondar para cima a múltiplos de cinco mantém requisitos legíveis.
-        G.run.xpToNextLevel = ((int)std::ceil((G.run.xpToNextLevel * 1.28f + 4.0f) / 5.0f)) * 5;
-    }
+    // A regra pura também é testada na suite independente da raylib.
+    AccumulateExperience(G.run, amount);
 
     // Uma única escolha fica ativa de cada vez; as restantes são apresentadas em fila.
     if (!G.run.choosingUpgrade && G.run.pendingLevels > 0){
