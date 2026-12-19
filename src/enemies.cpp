@@ -293,9 +293,10 @@ bool Enemies_HitSegment(Vector2 start, Vector2 end, float radius, float damage,
                         std::vector<EnemyDrop>& drops, GameState& G){
     const Vector2 segment = Vector2Subtract(end, start);
     const float lengthSquared = Vector2DotProduct(segment, segment);
-    bool hitSomething = false;
-    bool killedEnemy = false;
-    for (Enemy& enemy : gEnemies){
+    float firstImpactT = 2.0f;
+
+    // Descobre o primeiro ponto de impacto ao longo do segmento.
+    for (const Enemy& enemy : gEnemies){
         if (enemy.hp <= 0.0f) continue;
         const Vector2 center = Center(enemy.hit);
         float t = 0.0f;
@@ -303,18 +304,28 @@ bool Enemies_HitSegment(Vector2 start, Vector2 end, float radius, float damage,
             t = Clamp(Vector2DotProduct(Vector2Subtract(center, start), segment) / lengthSquared, 0.0f, 1.0f);
         const Vector2 closest = Vector2Add(start, Vector2Scale(segment, t));
         const float hitRadius = radius + enemy.hit.width * 0.45f;
-        if (Vector2Distance(closest, center) <= hitRadius){
-            hitSomething = true;
-            if (ApplyDamageToHealth(enemy.hp, damage)){
-                drops.push_back({center, enemy.xp});
-                ++G.run.kills;
-                killedEnemy = true;
-            }
+        if (Vector2Distance(closest, center) <= hitRadius)
+            firstImpactT = std::min(firstImpactT, t);
+    }
+    if (firstImpactT > 1.0f) return false;
+
+    // O projétil pára no primeiro impacto; só afeta inimigos agrupados nesse ponto.
+    const Vector2 impact = Vector2Add(start, Vector2Scale(segment, firstImpactT));
+    bool killedEnemy = false;
+    for (Enemy& enemy : gEnemies){
+        if (enemy.hp <= 0.0f) continue;
+        const Vector2 center = Center(enemy.hit);
+        const float hitRadius = radius + enemy.hit.width * 0.45f;
+        if (Vector2Distance(impact, center) <= hitRadius &&
+            ApplyDamageToHealth(enemy.hp, damage)){
+            drops.push_back({center, enemy.xp});
+            ++G.run.kills;
+            killedEnemy = true;
         }
     }
     if (killedEnemy) gEnemies.erase(std::remove_if(gEnemies.begin(), gEnemies.end(),
         [](const Enemy& enemy){ return enemy.hp <= 0.0f; }), gEnemies.end());
-    return hitSomething;
+    return true;
 }
 
 // Procura o inimigo vivo mais próximo dentro da distância máxima indicada.
