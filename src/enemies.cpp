@@ -191,7 +191,8 @@ void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
     enemy.xp = cfg.xp;
     enemy.tint = cfg.tint;
     enemy.kind = kind;
-    enemy.pathTimer = static_cast<float>(GetRandomValue(0, 60)) / 100.0f; // Distribui o custo das pesquisas entre frames.\n    gEnemies.push_back(enemy);
+    enemy.pathTimer = static_cast<float>(GetRandomValue(0, 60)) / 100.0f; // Distribui o custo das pesquisas entre frames.
+    gEnemies.push_back(enemy);
 }
 
 // Atualiza perseguição, colisões com obstáculos e dano de contacto de cada inimigo.
