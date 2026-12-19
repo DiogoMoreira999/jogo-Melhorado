@@ -34,3 +34,6 @@ struct EnemyDrop {
 // Aplica dano numa área circular e devolve true se pelo menos um inimigo foi atingido.
 // Aplica dano em área e regista as recompensas dos inimigos derrotados.
 bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<EnemyDrop>& drops, GameState& G);
+// Testa o trajeto completo de um projétil numa única passagem pelo vetor de inimigos.
+bool Enemies_HitSegment(Vector2 start, Vector2 end, float radius, float damage,
+                        std::vector<EnemyDrop>& drops, GameState& G);
