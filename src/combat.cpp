@@ -97,10 +97,10 @@ void UpdateWeapon(GameState& G, float dt){
                 previous.y + (next.y - previous.y) * t
             };
             if (ProjectileHitsWall(sample, 6.0f)){
-                freeEnd = previous;
                 collision = true;
                 break;
             }
+            freeEnd = sample;
         }
 
         if (Enemies_HitSegment(previous, freeEnd, 9.0f, projectile.damage, drops, G)){
