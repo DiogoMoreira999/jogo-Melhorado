@@ -51,5 +51,6 @@ int main(){
   }
 
   if (G.jogoInicializado) Jogo_Unload(G);
+  MenuPlayer_Unload();
   CloseWindow();
 }
