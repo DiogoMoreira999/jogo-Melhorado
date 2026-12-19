@@ -90,8 +90,23 @@ static void DesenharLayerTiles(Texture2D atlas, int firstgid, int colunasAtlas,
                                int tileW, int tileH, int mapaW, int mapaH,
                                const json& layer) {
     const auto& data = layer["data"];
-    for (int y = 0; y < mapaH; ++y) {
-        for (int x = 0; x < mapaW; ++x) {
+
+    // A câmara já está ativa neste ponto; converte os cantos do ecrã para o mundo.
+    const Vector2 worldTopLeft = GetScreenToWorld2D({0.0f, 0.0f}, gCam);
+    const Vector2 worldBottomRight = GetScreenToWorld2D(
+        {(float)GetScreenWidth(), (float)GetScreenHeight()}, gCam);
+    const float minWorldX = std::min(worldTopLeft.x, worldBottomRight.x);
+    const float maxWorldX = std::max(worldTopLeft.x, worldBottomRight.x);
+    const float minWorldY = std::min(worldTopLeft.y, worldBottomRight.y);
+    const float maxWorldY = std::max(worldTopLeft.y, worldBottomRight.y);
+    // Margem de uma célula para não cortar tiles parcialmente visíveis nas extremidades.
+    const int firstX = std::max(0, (int)std::floor(minWorldX / tileW) - 1);
+    const int lastX = std::min(mapaW, (int)std::ceil(maxWorldX / tileW) + 1);
+    const int firstY = std::max(0, (int)std::floor(minWorldY / tileH) - 1);
+    const int lastY = std::min(mapaH, (int)std::ceil(maxWorldY / tileH) + 1);
+
+    for (int y = firstY; y < lastY; ++y) {
+        for (int x = firstX; x < lastX; ++x) {
             const int gid = data[y * mapaW + x].get<int>();
             if (gid == 0) continue;
             const int idx = gid - firstgid;
