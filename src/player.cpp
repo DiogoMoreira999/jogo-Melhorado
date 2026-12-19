@@ -1,6 +1,7 @@
 #include "jogo_internal.h"
 #include "game_rules.h"
 #include "raylib.h"
+#include <algorithm>
 #include <cmath>
 #include <string>
 using namespace std;
