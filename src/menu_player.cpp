@@ -45,7 +45,7 @@ void MenuPlayer_Update(GameState& G, float){
     for (int i=0; i<2; ++i) if (Clicked(Card(i))) G.selPlayer = i;
 
     if (IsKeyPressed(KEY_RIGHT)) G.selPlayer = (G.selPlayer + 1) % 2;
-    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 2 - 1) % 2; // Decrementa e faz wrap para o último personagem. // Só existem dois personagens.
+    if (IsKeyPressed(KEY_LEFT )) G.selPlayer = (G.selPlayer + 2 - 1) % 2; // Decrementa e faz wrap para o último personagem.
 
     // Começar uma partida nova limpa a anterior, inicializa o mapa e entra diretamente no jogo.
     const Rectangle startButton{330, 640, 240, 62};
