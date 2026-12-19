@@ -14,30 +14,26 @@ O projeto inclui o cabeçalho `json.hpp`; não é necessário instalar separadam
 
 ## Compilar no Windows
 
-O Makefile está preparado para o ambiente MinGW/w64devkit. Ajusta os caminhos se a tua instalação da raylib estiver noutro local.
-
-1. Instala a raylib e o w64devkit.
-2. Abre um terminal na raiz do repositório.
-3. Executa:
+O Makefile está preparado para MinGW/w64devkit. A partir da raiz do repositório, executa:
 
 ```powershell
-C:\raylib\w64devkit\bin\mingw32-make.exe jogo PROJECT_NAME=jogo RAYLIB_PATH=C:/raylib/raylib
+C:\raylib\w64devkit\bin\mingw32-make.exe game RAYLIB_PATH=C:/raylib/raylib
 ```
 
-O executável gerado chama-se `jogo.exe`. Para o executar:
+O executável gerado chama-se `game.exe`. Para o executar:
 
 ```powershell
-.\jogo.exe
+.\game.exe
 ```
 
-Se o compilador ou a raylib estiverem instalados noutros diretórios, altera `COMPILER_PATH` e `RAYLIB_PATH` no comando ou no Makefile.
+Se a raylib estiver instalada noutro diretório, altera `RAYLIB_PATH`. O caminho do compilador pode ser ajustado através de `COMPILER_PATH`.
 
 ## Compilar no Linux
 
 Com a raylib instalada no sistema:
 
 ```bash
-make jogo RAYLIB_PREFIX=/usr/local RAYLIB_H_INSTALL_PATH=/usr/local/include RAYLIB_INSTALL_PATH=/usr/local/lib RAYLIB_RELEASE_PATH=/usr/local/lib
+make game RAYLIB_PREFIX=/usr/local RAYLIB_H_INSTALL_PATH=/usr/local/include RAYLIB_INSTALL_PATH=/usr/local/lib RAYLIB_RELEASE_PATH=/usr/local/lib
 ```
 
 As dependências de desenvolvimento da raylib (OpenGL, X11/Wayland e áudio) também têm de estar instaladas.
@@ -62,9 +58,11 @@ O Mago dispara automaticamente contra inimigos próximos e consome mana por disp
 - `main.cpp` — inicialização da janela e ciclo principal.
 - `src/game.h` — estados, estatísticas e tipos partilhados.
 - `src/game_rules.h` — regras determinísticas de XP, dano e mana.
+- `src/player_animation.h` — estruturas e lógica das animações da personagem.
+- `src/jogo_internal.h` — declarações e estado partilhado entre módulos da partida.
 - `src/jogo.cpp` — ciclo de vida e coordenação da partida.
 - `src/player.cpp` — movimento, colisões e carregamento de sprites.
-- `src/enemies.cpp` — criação, IA, dano, animação vetorial e libertação dos inimigos.
+- `src/enemies.cpp` — criação, IA, dano, animação e libertação dos inimigos.
 - `src/combat.cpp` — ataques, projéteis, habilidades, XP e drops.
 - `src/progression.cpp` — níveis, raridades e melhorias.
 - `src/map.cpp` — carregamento, validação, colisores e desenho do mapa.
@@ -74,6 +72,7 @@ O Mago dispara automaticamente contra inimigos próximos e consome mana por disp
 - `assets/maps/` — mapa exportado do Tiled.
 - `assets/tilesets/` — atlas gráfico do mapa.
 - `assets/players/` — spritesheets das personagens.
+- `assets/enemies/` — spritesheets dos inimigos.
 - `tests/` — testes automatizados das regras sem dependência da raylib.
 
 ## Testes e integração contínua
@@ -85,8 +84,8 @@ g++ -std=c++14 -Wall -Wextra -pedantic tests/test_game_rules.cpp -o test_game_ru
 ./test_game_rules
 ```
 
-O GitHub Actions executa estes testes e tenta também compilar o jogo completo com raylib em Linux em cada push para branches de correção e em pull requests para `main`.
+O GitHub Actions executa estes testes e também compila o jogo completo com raylib em Linux nos pushes e pull requests configurados.
 
 ## Recursos necessários
 
-O carregamento do mapa espera `assets/maps/map.json` e `assets/tilesets/tiles.png`. As personagens precisam das spritesheets `IDLE.png`, `WALK.png` e `RUN.png` nos respetivos diretórios. Os inimigos têm representações vetoriais próprias e não dependem de sprites externos.
+O carregamento do mapa espera `assets/maps/map.json` e `assets/tilesets/tiles.png`. As personagens precisam das spritesheets `IDLE.png`, `WALK.png` e `RUN.png` nos respetivos diretórios. Os inimigos usam os recursos gráficos presentes em `assets/enemies/`.
