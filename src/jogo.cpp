@@ -125,9 +125,8 @@ void Jogo_Update(GameState& G, float dt){
         float raio = 50.0f;
         const int dano = CalculateScaledDamage(25.0f, G.run.damageMultiplier);
         std::vector<EnemyDrop> drops;
-        int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
+        Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
         for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
-        (void)n; // A vida real é mantida exclusivamente por cada entidade no gestor de inimigos.
     }
 
     if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
