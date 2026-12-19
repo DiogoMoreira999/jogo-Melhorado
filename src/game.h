@@ -1,6 +1,6 @@
 #pragma once
 // Ecrãs possíveis. O MENU_MAP foi mantido por compatibilidade, mas já não faz parte do fluxo normal.
-enum ScreenId { MENU_MAIN, MENU_PLAYER, MENU_MAP, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
+enum ScreenId { MENU_MAIN, MENU_PLAYER, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
 // Atributos do personagem: valores máximos/base e valores atuais durante a partida.
 struct PlayerStats {
@@ -75,7 +75,6 @@ struct RunStats {
 struct GameState {
     ScreenId screen = MENU_MAIN;
     int selPlayer = 0;
-    int selMap = 0;
     bool jogoInicializado = false;
     PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
     RunStats run{};
