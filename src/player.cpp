@@ -1,4 +1,5 @@
 #include "jogo_internal.h"
+#include "game_rules.h"
 #include "raylib.h"
 #include <cmath>
 #include <string>
@@ -38,10 +39,8 @@ Vector2 CalcularDeslocamento(float velPxSeg, float dt){
 
 // Deteta sobreposição entre dois hitboxes retangulares alinhados aos eixos.
 static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
-    return !(a.x + a.width  <= b.x ||
-             b.x + b.width  <= a.x ||
-             a.y + a.height <= b.y ||
-             b.y + b.height <= a.y);
+    return AabbOverlaps(a.x, a.y, a.width, a.height,
+                        b.x, b.y, b.width, b.height);
 }
 
 // Índice espacial uniforme: cada célula guarda apenas os colisores que a intersectam.
