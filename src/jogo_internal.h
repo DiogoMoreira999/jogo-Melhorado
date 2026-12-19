@@ -164,6 +164,8 @@ void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>
 void InvalidateColliderIndex();
 // Consulta apenas colisores próximos de um círculo de projétil.
 bool ProjectileHitsWall(Vector2 center, float radius);
+// Consulta colisão de uma área retangular com os obstáculos próximos.
+bool Map_AreaCollides(const Rectangle& area);
 Rectangle RectCentrado(float cx, float cy, float w, float h);
 bool CarregarSpritesDoPlayerIndex(int selPlayer);
 PlayerStats BaseStatsFor(PlayerClass c);
