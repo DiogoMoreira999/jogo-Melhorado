@@ -273,6 +273,7 @@ void Map_DrawOver() {
 
 // Liberta a textura do atlas e reinicializa todos os dados associados ao mapa.
 void Map_Unload() {
+    InvalidateColliderIndex();
     if (gAtlas.id) UnloadTexture(gAtlas);
     gAtlas = {};
     gMapa = json();
