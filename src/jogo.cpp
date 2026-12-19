@@ -2,6 +2,7 @@
 #include "jogo.h"
 #include "enemies.h"
 #include "jogo_internal.h"
+#include "game_rules.h"
 
 #include "raylib.h"
 #include "raymath.h"    // Clamp, Vector2Length, etc.
@@ -122,7 +123,7 @@ void Jogo_Update(GameState& G, float dt){
 
     if(IsKeyPressed(KEY_SPACE)){
         float raio = 50.0f;
-        const int dano = std::max(1, (int)std::round(25.0f * G.run.damageMultiplier));
+        const int dano = CalculateScaledDamage(25.0f, G.run.damageMultiplier);
         std::vector<EnemyDrop> drops;
         int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
         for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
