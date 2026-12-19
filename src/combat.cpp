@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <climits>
+#include <limits>
 
 // Escolhe o tipo e uma posição para um inimigo fora da zona imediata do jogador.
 // Só cria a entidade quando a posição passa as verificações de limites e colisão.
@@ -119,7 +121,7 @@ void UpdateWeapon(GameState& G, float dt){
     gProjectiles.erase(std::remove_if(gProjectiles.begin(), gProjectiles.end(), [](const Projectile& projectile){
         return projectile.life <= 0.0f;
     }), gProjectiles.end());
-    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+    for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
 }
 
 // Executa as habilidades desbloqueadas: lâminas orbitais, raio e nova.
@@ -165,6 +167,22 @@ void UpdateAbilities(GameState& G, float dt){
     gLightningFlash = std::max(0.0f, gLightningFlash - dt);
     gNovaFlash = std::max(0.0f, gNovaFlash - dt);
     for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+}
+
+// Mantém um limite de 500 gemas; quando está cheio, agrega o XP à gema mais próxima.
+void AddXpGem(Vector2 position, int value){
+    if (value <= 0) return;
+    if (gXpGems.size() < 500){
+        gXpGems.push_back({position, value});
+        return;
+    }
+    XpGem* nearest = nullptr;
+    float bestDistance = std::numeric_limits<float>::max();
+    for (XpGem& gem : gXpGems){
+        const float distance = Vector2Distance(position, gem.position);
+        if (distance < bestDistance){ bestDistance = distance; nearest = &gem; }
+    }
+    if (nearest) nearest->value = (value > INT_MAX - nearest->value) ? INT_MAX : nearest->value + value;
 }
 
 // Atrai as gemas de experiência quando o jogador está suficientemente perto.
