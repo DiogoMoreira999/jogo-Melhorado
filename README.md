@@ -78,7 +78,7 @@ O Mago dispara automaticamente contra inimigos próximos e consome mana por disp
 
 ## Testes e integração contínua
 
-Os testes das regras são compilados com C++14:
+Os testes das regras cobrem progressão de XP, dano, mana, morte de inimigos, colisões AABB e validação de GIDs. São compilados com C++14:
 
 ```bash
 g++ -std=c++14 -Wall -Wextra -pedantic tests/test_game_rules.cpp -o test_game_rules
