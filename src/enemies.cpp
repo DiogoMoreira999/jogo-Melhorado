@@ -6,6 +6,7 @@
 #include <vector>
 #include <queue>
 #include <limits>
+#include <functional>
 
 // Estado do mundo pertencente ao módulo jogo.cpp, necessário para a perseguição e colisões.
 extern Rectangle gHitbox;
@@ -50,10 +51,14 @@ struct Enemy {
     bool faceLeft = false;
     Color tint = WHITE;
     EnemyKind kind = EnemyKind::SLIME;
+    std::vector<Vector2> path;
+    size_t nextWaypoint = 0;
+    float pathTimer = 0.0f;
+    int targetCellX = -1;
+    int targetCellY = -1;
 };
 
 std::vector<Enemy> gEnemies;
-Texture2D gSlimeTexture{};
 float gAnimationTime = 0.0f;
 
 // Testa a interseção entre dois retângulos alinhados aos eixos (AABB).
@@ -65,6 +70,75 @@ bool Intersects(const Rectangle& a, const Rectangle& b) {
 // Calcula o centro geométrico de um retângulo.
 Vector2 Center(const Rectangle& r) {
     return { r.x + r.width * 0.5f, r.y + r.height * 0.5f };
+}
+
+// Calcula uma rota A* em grelha. Cada célula só é transitável se o hitbox inteiro couber.
+static bool FindPath(const Enemy& enemy, Vector2 target, std::vector<Vector2>& result) {
+    if (gMapaW <= 0 || gMapaH <= 0 || gTileW <= 0 || gTileH <= 0) return false;
+    const int width = gMapaW, height = gMapaH;
+    const int total = width * height;
+    const Vector2 startCenter = Center(enemy.hit);
+    const int startX = std::max(0, std::min(width - 1, (int)(startCenter.x / gTileW)));
+    const int startY = std::max(0, std::min(height - 1, (int)(startCenter.y / gTileH)));
+    const int goalX = std::max(0, std::min(width - 1, (int)(target.x / gTileW)));
+    const int goalY = std::max(0, std::min(height - 1, (int)(target.y / gTileH)));
+    const int start = startY * width + startX;
+    const int goal = goalY * width + goalX;
+    if (start == goal) return true;
+
+    const auto walkable = [&](int x, int y) {
+        if (x < 0 || y < 0 || x >= width || y >= height) return false;
+        const float cx = (x + 0.5f) * gTileW;
+        const float cy = (y + 0.5f) * gTileH;
+        const Rectangle candidate{cx - enemy.hit.width * 0.5f,
+                                  cy - enemy.hit.height * 0.5f,
+                                  enemy.hit.width, enemy.hit.height};
+        if (candidate.x < 0.0f || candidate.y < 0.0f ||
+            candidate.x + candidate.width > width * gTileW ||
+            candidate.y + candidate.height > height * gTileH) return false;
+        for (const Rectangle& wall : gColisores)
+            if (Intersects(candidate, wall)) return false;
+        return true;
+    };
+
+    std::vector<float> costs(total, std::numeric_limits<float>::infinity());
+    std::vector<int> parent(total, -1);
+    std::vector<bool> visited(total, false);
+    using QueueEntry = std::pair<float, int>;
+    std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>> open;
+    costs[start] = 0.0f;
+    open.push({0.0f, start});
+    const int dx[4] = {1, -1, 0, 0};
+    const int dy[4] = {0, 0, 1, -1};
+
+    while (!open.empty()) {
+        const int current = open.top().second;
+        open.pop();
+        if (visited[current]) continue;
+        visited[current] = true;
+        if (current == goal) break;
+        const int x = current % width, y = current / width;
+        for (int d = 0; d < 4; ++d) {
+            const int nx = x + dx[d], ny = y + dy[d];
+            if (!walkable(nx, ny)) continue;
+            const int next = ny * width + nx;
+            const float candidateCost = costs[current] + 1.0f;
+            if (candidateCost >= costs[next]) continue;
+            costs[next] = candidateCost;
+            parent[next] = current;
+            const float heuristic = (float)(std::abs(goalX - nx) + std::abs(goalY - ny));
+            open.push({candidateCost + heuristic, next});
+        }
+    }
+
+    if (parent[goal] == -1) return false;
+    std::vector<Vector2> reversed;
+    for (int cell = goal; cell != start; cell = parent[cell]) {
+        const int x = cell % width, y = cell / width;
+        reversed.push_back({(x + 0.5f) * gTileW, (y + 0.5f) * gTileH});
+    }
+    result.assign(reversed.rbegin(), reversed.rend());
+    return !result.empty();
 }
 
 // A textura do slime é carregada uma só vez e partilhada por todos os inimigos.
@@ -117,7 +191,7 @@ void Enemies_Spawn(EnemyKind kind, Vector2 pos, float difficulty) {
     enemy.xp = cfg.xp;
     enemy.tint = cfg.tint;
     enemy.kind = kind;
-    gEnemies.push_back(enemy);
+    enemy.pathTimer = static_cast<float>(GetRandomValue(0, 60)) / 100.0f; // Distribui o custo das pesquisas entre frames.\n    gEnemies.push_back(enemy);
 }
 
 // Atualiza perseguição, colisões com obstáculos e dano de contacto de cada inimigo.
@@ -126,11 +200,32 @@ void Enemies_Update(GameState& G, float dt) {
     const Vector2 player = Center(gHitbox);
     for (Enemy& enemy : gEnemies) {
         const Vector2 here = Center(enemy.hit);
-        Vector2 direction = Vector2Subtract(player, here);
+        const int targetX = (int)(player.x / std::max(1, gTileW));
+        const int targetY = (int)(player.y / std::max(1, gTileH));
+        enemy.pathTimer -= dt;
+        // Recalcula a rota periodicamente ou quando o jogador muda de célula.
+        if (enemy.pathTimer <= 0.0f || targetX != enemy.targetCellX || targetY != enemy.targetCellY) {
+            enemy.path.clear();
+            enemy.nextWaypoint = 0;
+            FindPath(enemy, player, enemy.path);
+            enemy.targetCellX = targetX;
+            enemy.targetCellY = targetY;
+            enemy.pathTimer = 0.55f;
+        }
+
+        Vector2 destination = player;
+        if (!enemy.path.empty()) {
+            while (enemy.nextWaypoint < enemy.path.size() &&
+                   Vector2Distance(here, enemy.path[enemy.nextWaypoint]) < 7.0f)
+                ++enemy.nextWaypoint;
+            if (enemy.nextWaypoint < enemy.path.size())
+                destination = enemy.path[enemy.nextWaypoint];
+        }
+        Vector2 direction = Vector2Subtract(destination, here);
         const float length = Vector2Length(direction);
         if (length > 0.01f) direction = Vector2Scale(direction, 1.0f / length);
 
-        // Todos os inimigos caminham diretamente até ao jogador, mas não atravessam paredes.
+        // A rota A* contorna obstáculos; a resolução AABB continua a impedir atravessamentos.
         const Vector2 movement = Vector2Scale(direction, enemy.speed * dt);
         ResolverEixo(enemy.hit, movement.x, 0.0f, gColisores);
         ResolverEixo(enemy.hit, 0.0f, movement.y, gColisores);
