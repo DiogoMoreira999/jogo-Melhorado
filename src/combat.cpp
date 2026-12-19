@@ -83,10 +83,12 @@ void UpdateWeapon(GameState& G, float dt){
         projectile.life -= dt;
         if (projectile.life <= 0.0f) continue;
 
-        // Percorre o trajeto em pequenos passos para não atravessar paredes/inimigos num frame.
+        // Amostra apenas a colisão com paredes; o impacto em inimigos é testado uma vez
+        // através do segmento livre, evitando percorrer o vetor de inimigos por amostra.
         const float distance = Vector2Distance(previous, next);
         const int steps = std::max(1, (int)std::ceil(distance / 6.0f));
         bool collision = false;
+        Vector2 freeEnd = next;
 
         for (int step = 1; step <= steps; ++step){
             const float t = (float)step / (float)steps;
@@ -94,28 +96,18 @@ void UpdateWeapon(GameState& G, float dt){
                 previous.x + (next.x - previous.x) * t,
                 previous.y + (next.y - previous.y) * t
             };
-
-            bool hitWall = false;
-            for (const Rectangle& wall : gColisores){
-                if (CheckCollisionCircleRec(sample, 6.0f, wall)){
-                    hitWall = true;
-                    break;
-                }
-            }
-
-            if (hitWall){
-                projectile.life = 0.0f;
-                collision = true;
-                break;
-            }
-
-            if (Enemies_HitCircle(sample, 9.0f, projectile.damage, drops, G)){
-                projectile.life = 0.0f;
+            if (ProjectileHitsWall(sample, 6.0f)){
+                freeEnd = previous;
                 collision = true;
                 break;
             }
         }
 
+        if (Enemies_HitSegment(previous, freeEnd, 9.0f, projectile.damage, drops, G)){
+            projectile.life = 0.0f;
+            collision = true;
+        }
+        if (collision) projectile.life = 0.0f;
         if (!collision) projectile.position = next;
     }
     gProjectiles.erase(std::remove_if(gProjectiles.begin(), gProjectiles.end(), [](const Projectile& projectile){
