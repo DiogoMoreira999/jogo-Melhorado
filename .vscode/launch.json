@@ -23,7 +23,7 @@
             }
           ],
           "windows": {
-            "program": "${workspaceFolder}/jogo.exe",
+            "program": "${workspaceFolder}/game.exe",
             "miDebuggerPath": "C:/raylib/w64devkit/bin/gdb.exe",
           },
           "osx": {
@@ -46,7 +46,7 @@
           "program": "${workspaceFolder}/${fileBasenameNoExtension}",
           "MIMode": "gdb",
           "windows": {
-            "program": "${workspaceFolder}/jogo.exe",
+            "program": "${workspaceFolder}/game.exe",
             "miDebuggerPath": "C:/raylib/w64devkit/bin/gdb.exe"
           },
           "osx": {
