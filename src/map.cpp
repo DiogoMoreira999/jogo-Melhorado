@@ -33,7 +33,6 @@ static bool ValidarLayerTiles(const json& layer, int mapaW, int mapaH,
         return false;
     }
 
-    const long long maxGid = static_cast<long long>(firstgid) + tilecount - 1;
     for (size_t i = 0; i < data.size(); ++i) {
         if (!data[i].is_number_integer()) {
             TraceLog(LOG_ERROR, "Layer '%s': GID nao inteiro na celula %zu", nome, i);
