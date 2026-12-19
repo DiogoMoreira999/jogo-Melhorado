@@ -52,3 +52,10 @@ inline bool IsValidTileGid(long long gid, int firstGid, int tileCount){
     return gid == 0 || (gid > 0 && firstGid > 0 && tileCount > 0 &&
                         gid >= firstGid && gid <= (long long)firstGid + tileCount - 1);
 }
+
+ // Regenera mana de forma fracionária e limita o valor ao intervalo válido.
+inline void RegenerateMana(PlayerStats& stats, float deltaTime){
+    if (stats.maxMana <= 0 || !std::isfinite(deltaTime) || deltaTime <= 0.0f) return;
+    const float regenerated = stats.mana + stats.manaRegenPs * deltaTime;
+    stats.mana = std::max(0.0f, std::min((float)stats.maxMana, regenerated));
+}
