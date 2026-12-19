@@ -166,7 +166,7 @@ void UpdateAbilities(GameState& G, float dt){
     }
     gLightningFlash = std::max(0.0f, gLightningFlash - dt);
     gNovaFlash = std::max(0.0f, gNovaFlash - dt);
-    for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+    for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
 }
 
 // Mantém um limite de 500 gemas; quando está cheio, agrega o XP à gema mais próxima.
