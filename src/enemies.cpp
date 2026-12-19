@@ -253,6 +253,7 @@ void Enemies_Update(GameState& G, float dt) {
 // Quando um inimigo morre, regista XP e contabiliza a eliminação.
 bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<EnemyDrop>& drops, GameState& G) {
     bool hitSomething = false;
+    bool killedEnemy = false;
     for (Enemy& enemy : gEnemies) {
         if (enemy.hp <= 0.0f) continue;
         const float hitRadius = radius + enemy.hit.width * 0.45f;
@@ -264,9 +265,11 @@ bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<E
         if (enemy.hp <= 0.0f) {
             drops.push_back({ Center(enemy.hit), enemy.xp });
             ++G.run.kills;
+            killedEnemy = true;
         }
     }
-    gEnemies.erase(std::remove_if(gEnemies.begin(), gEnemies.end(), [](const Enemy& enemy) {
+    // Só compacta o vetor quando houve uma morte, não em cada amostra sem impacto.
+    if (killedEnemy) gEnemies.erase(std::remove_if(gEnemies.begin(), gEnemies.end(), [](const Enemy& enemy) {
         return enemy.hp <= 0.0f;
     }), gEnemies.end());
     return hitSomething;
