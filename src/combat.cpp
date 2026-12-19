@@ -59,13 +59,17 @@ void UpdateWeapon(GameState& G, float dt){
             if (Enemies_GetNearest(player, 650.0f, target)){
                 const int projectileCount = 1 + G.run.extraProjectiles;
                 const Vector2 baseDirection = Vector2Normalize(Vector2Subtract(target, player));
-                for (int i=0; i<projectileCount; ++i){
-                    const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
-                    const float c = std::cos(spread), s = std::sin(spread);
-                    const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
-                    gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+                const float manaCost = G.selPlayer == MAGO ? 8.0f : 0.0f;
+                if (G.stats.mana >= manaCost){
+                    for (int i=0; i<projectileCount; ++i){
+                        const float spread = (i - (projectileCount - 1) * 0.5f) * 0.18f;
+                        const float c = std::cos(spread), s = std::sin(spread);
+                        const Vector2 direction = { baseDirection.x*c - baseDirection.y*s, baseDirection.x*s + baseDirection.y*c };
+                        gProjectiles.push_back({ player, Vector2Scale(direction, 460.0f), 18.0f * G.run.damageMultiplier, 1.4f });
+                    }
+                    G.stats.mana = std::max(0.0f, G.stats.mana - manaCost);
+                    gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
                 }
-                gAttackTimer = 0.65f * G.run.attackCooldownMultiplier;
             }
         }
     }
