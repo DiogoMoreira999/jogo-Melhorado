@@ -335,36 +335,42 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
 // Devolve o número atual de inimigos existentes no mundo.
 int Enemies_Count() { return (int)gEnemies.size(); }
 
-// Desenha cada tipo com uma silhueta própria, distinguível mesmo sem depender da cor.
+// Desenha silhuetas vetoriais animadas e distintas, sem depender apenas da tonalidade.
 void Enemies_Draw() {
     for (const Enemy& enemy : gEnemies) {
         const Vector2 c = Center(enemy.hit);
         const float half = enemy.hit.width * 0.5f;
+        const float bob = std::sin(gAnimationTime * 6.0f + enemy.hit.x * 0.01f) * 2.0f;
+        const float y = c.y + bob;
         switch (enemy.kind) {
             case EnemyKind::SLIME:
-                DrawEllipse((int)c.x, (int)(c.y + 2.0f), (int)half, (int)(half * 0.72f), enemy.tint);
-                DrawCircle((int)(c.x - 4), (int)(c.y - 2), 2.0f, BLACK);
-                DrawCircle((int)(c.x + 4), (int)(c.y - 2), 2.0f, BLACK);
+                // O slime comprime e expande ligeiramente enquanto se desloca.
+                DrawEllipse((int)c.x, (int)(y + 2.0f), (int)half,
+                            (int)(half * 0.72f + bob * 0.15f), enemy.tint);
+                DrawCircle((int)(c.x - 4), (int)(y - 2), 2.0f, BLACK);
+                DrawCircle((int)(c.x + 4), (int)(y - 2), 2.0f, BLACK);
                 break;
             case EnemyKind::GOBLIN:
-                DrawRectangle((int)(c.x - half * 0.65f), (int)(c.y - half * 0.65f),
+                // O goblin tem corpo quadrado, orelhas pontiagudas e olhos.
+                DrawRectangle((int)(c.x - half * 0.65f), (int)(y - half * 0.65f),
                               (int)(half * 1.3f), (int)(half * 1.3f), enemy.tint);
-                DrawTriangle({c.x - half, c.y - half * 0.4f},
-                             {c.x - half * 0.45f, c.y - half * 1.25f},
-                             {c.x - half * 0.1f, c.y - half * 0.45f}, enemy.tint);
-                DrawTriangle({c.x + half, c.y - half * 0.4f},
-                             {c.x + half * 0.45f, c.y - half * 1.25f},
-                             {c.x + half * 0.1f, c.y - half * 0.45f}, enemy.tint);
-                DrawCircle((int)(c.x - 4), (int)(c.y - 2), 2.0f, BLACK);
-                DrawCircle((int)(c.x + 4), (int)(c.y - 2), 2.0f, BLACK);
+                DrawTriangle({c.x - half, y - half * 0.4f},
+                             {c.x - half * 0.45f, y - half * 1.25f},
+                             {c.x - half * 0.1f, y - half * 0.45f}, enemy.tint);
+                DrawTriangle({c.x + half, y - half * 0.4f},
+                             {c.x + half * 0.45f, y - half * 1.25f},
+                             {c.x + half * 0.1f, y - half * 0.45f}, enemy.tint);
+                DrawCircle((int)(c.x - 4), (int)(y - 2), 2.0f, BLACK);
+                DrawCircle((int)(c.x + 4), (int)(y - 2), 2.0f, BLACK);
                 break;
             case EnemyKind::SKELETON:
-                DrawCircleLines((int)c.x, (int)(c.y - half * 0.25f), half * 0.48f, enemy.tint);
-                DrawCircle((int)(c.x - 4), (int)(c.y - half * 0.3f), 2.5f, enemy.tint);
-                DrawCircle((int)(c.x + 4), (int)(c.y - half * 0.3f), 2.5f, enemy.tint);
-                DrawLineEx({c.x, c.y + 1.0f}, {c.x, c.y + half}, 3.0f, enemy.tint);
-                DrawLineEx({c.x - half * 0.55f, c.y + half * 0.25f},
-                           {c.x + half * 0.55f, c.y + half * 0.25f}, 3.0f, enemy.tint);
+                // O esqueleto usa cabeça circular, coluna e costelas desenhadas por linhas.
+                DrawCircleLines((int)c.x, (int)(y - half * 0.25f), half * 0.48f, enemy.tint);
+                DrawCircle((int)(c.x - 4), (int)(y - half * 0.3f), 2.5f, enemy.tint);
+                DrawCircle((int)(c.x + 4), (int)(y - half * 0.3f), 2.5f, enemy.tint);
+                DrawLineEx({c.x, y + 1.0f}, {c.x, y + half}, 3.0f, enemy.tint);
+                DrawLineEx({c.x - half * 0.55f, y + half * 0.25f},
+                           {c.x + half * 0.55f, y + half * 0.25f}, 3.0f, enemy.tint);
                 break;
         }
     }
