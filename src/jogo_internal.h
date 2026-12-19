@@ -160,6 +160,8 @@ extern Vector2 gLightningPosition;
 Vector2 PlayerCenter();
 Vector2 CalcularDeslocamento(float velPxSeg, float dt);
 void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
+// Invalida o índice espacial quando o mapa substitui a lista de colisores.
+void InvalidateColliderIndex();
 Rectangle RectCentrado(float cx, float cy, float w, float h);
 bool CarregarSpritesDoPlayerIndex(int selPlayer);
 PlayerStats BaseStatsFor(PlayerClass c);
