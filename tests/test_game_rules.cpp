@@ -48,6 +48,6 @@ int main(){
     assert(!IsValidTileGid(101, 1, 100));
     assert(!IsValidTileGid(-1, 1, 100));
 
-    std::cout << "Todos os testes de regras passaram.\\n";
+    std::cout << "Todos os testes de regras passaram.\n";
     return 0;
 }
