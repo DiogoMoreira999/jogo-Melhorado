@@ -27,7 +27,7 @@ void GameUI_Draw(GameState& G) {
     DrawText(TextFormat("STA: %.0f/%d", S.stamina, S.maxStamina), x, y, 14, RAYWHITE);
     DrawBar(barX, y, w, h, S.maxStamina > 0 ? (float)S.stamina / S.maxStamina : 0.0f, GREEN); y+=20;
     if (S.maxMana > 0){
-        DrawText(TextFormat("MANA: %d/%d", S.mana, S.maxMana), x, y, 14, RAYWHITE);
+        DrawText(TextFormat("MANA: %.0f/%d", S.mana, S.maxMana), x, y, 14, RAYWHITE);
         DrawBar(barX, y, w, h, S.maxMana > 0 ? (float)S.mana / S.maxMana : 0.0f, BLUE); y+=20;
     }
 
