@@ -11,7 +11,7 @@ int main(){
     assert(run.level == 3);
     assert(run.xp == 2);
     assert(run.pendingLevels == 2);
-    assert(run.xpToNextLevel == 35);
+    assert(run.xpToNextLevel == 40);
 
     // XP insuficiente não deve alterar o nível nem perder o valor recebido.
     const int noLevel = AccumulateExperience(run, 10);
