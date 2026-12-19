@@ -1,5 +1,5 @@
 #pragma once
-// Ecrãs possíveis. O MENU_MAP foi mantido por compatibilidade, mas já não faz parte do fluxo normal.
+// Ecrãs efetivamente utilizados pela aplicação.
 enum ScreenId { MENU_MAIN, MENU_PLAYER, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
 // Atributos do personagem: valores máximos/base e valores atuais durante a partida.
