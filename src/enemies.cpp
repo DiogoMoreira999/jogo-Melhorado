@@ -1,4 +1,5 @@
 #include "enemies.h"
+#include "game_rules.h"
 #include "raymath.h"
 
 #include <algorithm>
@@ -63,8 +64,8 @@ float gAnimationTime = 0.0f;
 
 // Testa a interseção entre dois retângulos alinhados aos eixos (AABB).
 bool Intersects(const Rectangle& a, const Rectangle& b) {
-    return !(a.x + a.width <= b.x || b.x + b.width <= a.x ||
-             a.y + a.height <= b.y || b.y + b.height <= a.y);
+    return AabbOverlaps(a.x, a.y, a.width, a.height,
+                        b.x, b.y, b.width, b.height);
 }
 
 // Calcula o centro geométrico de um retângulo.
@@ -258,20 +259,48 @@ bool Enemies_HitCircle(Vector2 center, float radius, float damage, std::vector<E
         if (enemy.hp <= 0.0f) continue;
         const float hitRadius = radius + enemy.hit.width * 0.45f;
         if (Vector2Distance(center, Center(enemy.hit)) <= hitRadius) {
-            enemy.hp -= damage;
             hitSomething = true;
-        }
-        // Ao morrer, o inimigo deixa XP e aumenta o contador de mortes da partida.
-        if (enemy.hp <= 0.0f) {
-            drops.push_back({ Center(enemy.hit), enemy.xp });
-            ++G.run.kills;
-            killedEnemy = true;
+            // A morte só é registada na transição de vida positiva para zero.
+            if (ApplyDamageToHealth(enemy.hp, damage)) {
+                drops.push_back({ Center(enemy.hit), enemy.xp });
+                ++G.run.kills;
+                killedEnemy = true;
+            }
         }
     }
     // Só compacta o vetor quando houve uma morte, não em cada amostra sem impacto.
     if (killedEnemy) gEnemies.erase(std::remove_if(gEnemies.begin(), gEnemies.end(), [](const Enemy& enemy) {
         return enemy.hp <= 0.0f;
     }), gEnemies.end());
+    return hitSomething;
+}
+
+// Deteta interseção entre o segmento percorrido por um projétil e os hitboxes inimigos.
+bool Enemies_HitSegment(Vector2 start, Vector2 end, float radius, float damage,
+                        std::vector<EnemyDrop>& drops, GameState& G){
+    const Vector2 segment = Vector2Subtract(end, start);
+    const float lengthSquared = Vector2DotProduct(segment, segment);
+    bool hitSomething = false;
+    bool killedEnemy = false;
+    for (Enemy& enemy : gEnemies){
+        if (enemy.hp <= 0.0f) continue;
+        const Vector2 center = Center(enemy.hit);
+        float t = 0.0f;
+        if (lengthSquared > 0.0001f)
+            t = Clamp(Vector2DotProduct(Vector2Subtract(center, start), segment) / lengthSquared, 0.0f, 1.0f);
+        const Vector2 closest = Vector2Add(start, Vector2Scale(segment, t));
+        const float hitRadius = radius + enemy.hit.width * 0.45f;
+        if (Vector2Distance(closest, center) <= hitRadius){
+            hitSomething = true;
+            if (ApplyDamageToHealth(enemy.hp, damage)){
+                drops.push_back({center, enemy.xp});
+                ++G.run.kills;
+                killedEnemy = true;
+            }
+        }
+    }
+    if (killedEnemy) gEnemies.erase(std::remove_if(gEnemies.begin(), gEnemies.end(),
+        [](const Enemy& enemy){ return enemy.hp <= 0.0f; }), gEnemies.end());
     return hitSomething;
 }
 
