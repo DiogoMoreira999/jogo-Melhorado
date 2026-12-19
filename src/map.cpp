@@ -1,287 +1,121 @@
 #include "jogo_internal.h"
-#include "game_rules.h"
 #include "raylib.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <vector>
 
-// Lê um ficheiro de texto completo; devolve uma string vazia se não for possível abri-lo.
-static std::string LerFicheiroTexto(const char* caminho) {
-    std::ifstream ficheiro(caminho);
-    if (!ficheiro) return {};
-    return std::string((std::istreambuf_iterator<char>(ficheiro)), {});
+struct MapTileset { Texture2D texture{}; int first=0, count=0, cols=0, tw=0, th=0, margin=0, spacing=0; };
+static std::vector<MapTileset> tilesets;
+
+static std::string ReadFile(const char* path) {
+    std::ifstream f(path);
+    return f ? std::string((std::istreambuf_iterator<char>(f)), {}) : std::string();
 }
-
-// Confirma dimensões, quantidade de células e intervalo de GIDs de uma layer do Tiled.
-static bool ValidarLayerTiles(const json& layer, int mapaW, int mapaH,
-                              int firstgid, int tilecount, const char* nome) {
-    if (!layer.is_object() ||
-        layer.value("width", 0) != mapaW ||
-        layer.value("height", 0) != mapaH ||
-        !layer.contains("data") || !layer["data"].is_array()) {
-        TraceLog(LOG_ERROR, "Layer '%s' tem dimensoes ou dados invalidos", nome);
-        return false;
+static std::string ResolvePath(const std::string& path) {
+    std::vector<std::string> parts; std::string part, out;
+    const std::string full="assets/maps/"+path;
+    for (size_t i=0;i<=full.size();++i) {
+        char c=i<full.size()?full[i]:'/';
+        if (c=='/' || c=='\\') {
+            if (part=="..") { if (!parts.empty()) parts.pop_back(); }
+            else if (!part.empty() && part!=".") parts.push_back(part);
+            part.clear();
+        } else part+=c;
     }
-
-    const json& data = layer["data"];
-    const size_t expectedSize = static_cast<size_t>(mapaW) * static_cast<size_t>(mapaH);
-    if (data.size() != expectedSize) {
-        TraceLog(LOG_ERROR, "Layer '%s': esperados %zu GIDs, encontrados %zu",
-                 nome, expectedSize, data.size());
-        return false;
-    }
-
-    for (size_t i = 0; i < data.size(); ++i) {
-        if (!data[i].is_number_integer()) {
-            TraceLog(LOG_ERROR, "Layer '%s': GID nao inteiro na celula %zu", nome, i);
-            return false;
-        }
-        const long long gid = data[i].get<long long>();
-        if (!IsValidTileGid(gid, firstgid, tilecount)) {
-            TraceLog(LOG_ERROR, "Layer '%s': GID %lld invalido na celula %zu",
-                     nome, gid, i);
-            return false;
+    for (const auto& p:parts) { if (!out.empty()) out+='/'; out+=p; }
+    return out;
+}
+static const MapTileset* FindTileset(long long gid) {
+    for (const auto& s:tilesets)
+        if (gid>=s.first && gid<=(long long)s.first+s.count-1) return &s;
+    return nullptr;
+}
+static bool ValidateLayer(const json& l, const char* name) {
+    if (!l.is_object() || l.value("width",0)!=gMapaW || l.value("height",0)!=gMapaH ||
+        !l.contains("data") || !l["data"].is_array() || l["data"].size()!=(size_t)gMapaW*gMapaH) return false;
+    for (size_t i=0;i<l["data"].size();++i) {
+        if (!l["data"][i].is_number_integer()) return false;
+        long long gid=l["data"][i].get<long long>();
+        if (gid<0 || gid>0x0FFFFFFF || (gid && !FindTileset(gid))) {
+            TraceLog(LOG_ERROR,"Layer '%s': GID invalido na celula %zu",name,i); return false;
         }
     }
     return true;
 }
-
-// Valida os objetos da layer Collision e impede coordenadas inválidas ou fora do mapa.
-static bool ValidarColisores(const json& layers, float worldW, float worldH) {
-    for (const auto& layer : layers) {
-        if (layer.value("type", "") != "objectgroup" ||
-            layer.value("name", "") != "Collision") continue;
-
-        if (!layer.contains("objects") || !layer["objects"].is_array()) {
-            TraceLog(LOG_ERROR, "Layer Collision sem uma lista valida de objetos");
-            return false;
-        }
-
-        for (const auto& object : layer["objects"]) {
-            if (!object.is_object() ||
-                !object.contains("x") || !object["x"].is_number() ||
-                !object.contains("y") || !object["y"].is_number() ||
-                !object.contains("width") || !object["width"].is_number() ||
-                !object.contains("height") || !object["height"].is_number()) {
-                TraceLog(LOG_ERROR, "Objeto de colisao com coordenadas invalidas");
-                return false;
-            }
-
-            const float x = object["x"].get<float>();
-            const float y = object["y"].get<float>();
-            const float width = object["width"].get<float>();
-            const float height = object["height"].get<float>();
-            if (!std::isfinite(x) || !std::isfinite(y) ||
-                !std::isfinite(width) || !std::isfinite(height) ||
-                x < 0.0f || y < 0.0f || width <= 0.0f || height <= 0.0f ||
-                x + width > worldW || y + height > worldH) {
-                TraceLog(LOG_ERROR, "Objeto de colisao fora dos limites do mapa");
-                return false;
-            }
+static bool ValidateColliders(const json& layers,float ww,float wh) {
+    for (const auto& l:layers) {
+        if (l.value("type","")!="objectgroup" || l.value("name","")!="Collision") continue;
+        if (!l.contains("objects") || !l["objects"].is_array()) return false;
+        for (const auto& o:l["objects"]) {
+            if (!o.is_object() || !o.contains("x") || !o["x"].is_number() ||
+                !o.contains("y") || !o["y"].is_number() || !o.contains("width") || !o["width"].is_number() ||
+                !o.contains("height") || !o["height"].is_number()) return false;
+            float x=o["x"].get<float>(),y=o["y"].get<float>(),w=o["width"].get<float>(),h=o["height"].get<float>();
+            if (!std::isfinite(x)||!std::isfinite(y)||!std::isfinite(w)||!std::isfinite(h)||x<0||y<0||w<=0||h<=0||x+w>ww||y+h>wh) return false;
         }
     }
     return true;
 }
-
-// Converte cada GID numa posição do atlas e desenha o tile na respetiva célula do mundo.
-static void DesenharLayerTiles(Texture2D atlas, int firstgid, int colunasAtlas,
-                               int tileW, int tileH, int mapaW, int mapaH,
-                               const json& layer) {
-    const auto& data = layer["data"];
-
-    // A câmara já está ativa neste ponto; converte os cantos do ecrã para o mundo.
-    const Vector2 worldTopLeft = GetScreenToWorld2D({0.0f, 0.0f}, gCam);
-    const Vector2 worldBottomRight = GetScreenToWorld2D(
-        {(float)GetScreenWidth(), (float)GetScreenHeight()}, gCam);
-    const float minWorldX = std::min(worldTopLeft.x, worldBottomRight.x);
-    const float maxWorldX = std::max(worldTopLeft.x, worldBottomRight.x);
-    const float minWorldY = std::min(worldTopLeft.y, worldBottomRight.y);
-    const float maxWorldY = std::max(worldTopLeft.y, worldBottomRight.y);
-    // Margem de uma célula para não cortar tiles parcialmente visíveis nas extremidades.
-    const int firstX = std::max(0, (int)std::floor(minWorldX / tileW) - 1);
-    const int lastX = std::min(mapaW, (int)std::ceil(maxWorldX / tileW) + 1);
-    const int firstY = std::max(0, (int)std::floor(minWorldY / tileH) - 1);
-    const int lastY = std::min(mapaH, (int)std::ceil(maxWorldY / tileH) + 1);
-
-    for (int y = firstY; y < lastY; ++y) {
-        for (int x = firstX; x < lastX; ++x) {
-            const int gid = data[y * mapaW + x].get<int>();
-            if (gid == 0) continue;
-            const int idx = gid - firstgid;
-            const int sx = (idx % colunasAtlas) * tileW;
-            const int sy = (idx / colunasAtlas) * tileH;
-            DrawTextureRec(atlas,
-                Rectangle{(float)sx, (float)sy, (float)tileW, (float)tileH},
-                Vector2{(float)(x * tileW), (float)(y * tileH)}, WHITE);
-        }
+static void DrawLayer(const json& layer) {
+    const auto& data=layer["data"];
+    Vector2 a=GetScreenToWorld2D({0,0},gCam), b=GetScreenToWorld2D({(float)GetScreenWidth(),(float)GetScreenHeight()},gCam);
+    int x0=std::max(0,(int)std::floor(std::min(a.x,b.x)/gTileW)-1), x1=std::min(gMapaW,(int)std::ceil(std::max(a.x,b.x)/gTileW)+1);
+    int y0=std::max(0,(int)std::floor(std::min(a.y,b.y)/gTileH)-1), y1=std::min(gMapaH,(int)std::ceil(std::max(a.y,b.y)/gTileH)+1);
+    for(int y=y0;y<y1;++y) for(int x=x0;x<x1;++x) {
+        long long gid=data[y*gMapaW+x].get<long long>(); if(!gid) continue;
+        const MapTileset* s=FindTileset(gid); if(!s) continue;
+        int n=(int)(gid-s->first), col=n%s->cols, row=n/s->cols;
+        int sx=s->margin+col*(s->tw+s->spacing), sy=s->margin+row*(s->th+s->spacing);
+        DrawTextureRec(s->texture,{(float)sx,(float)sy,(float)s->tw,(float)s->th},{(float)(x*gTileW),(float)(y*gTileH)},WHITE);
     }
 }
 
-// Carrega e valida o JSON, o tileset, o atlas, as layers e os colisores do mapa.
-// Em qualquer falha, chama Map_Unload para evitar recursos ou dados parciais.
 bool Map_Load() {
     Map_Unload();
-    const char* CAMINHO_MAPA = "assets/maps/map.json";
-    const char* CAMINHO_ATLAS = "assets/tilesets/tiles.png";
-
+    const auto fail=[](){Map_Unload();return false;};
     try {
-        const std::string conteudo = LerFicheiroTexto(CAMINHO_MAPA);
-        if (conteudo.empty()) {
-            TraceLog(LOG_ERROR, "Nao foi possivel ler o ficheiro do mapa: %s", CAMINHO_MAPA);
-            return false;
+        std::string text=ReadFile("assets/maps/map.json"); if(text.empty()) return fail();
+        gMapa=json::parse(text); if(!gMapa.is_object()) return fail();
+        gMapaW=gMapa.value("width",0); gMapaH=gMapa.value("height",0);
+        gTileW=gMapa.value("tilewidth",0); gTileH=gMapa.value("tileheight",0);
+        if(gMapaW<=0||gMapaH<=0||gTileW<=0||gTileH<=0||!gMapa.contains("tilesets")||!gMapa["tilesets"].is_array()||gMapa["tilesets"].empty()) return fail();
+        for(const auto& d:gMapa["tilesets"]) {
+            if(!d.is_object()||!d.contains("image")||!d["image"].is_string()) return fail();
+            MapTileset s{}; s.first=d.value("firstgid",0); s.cols=d.value("columns",0); s.count=d.value("tilecount",0);
+            s.tw=d.value("tilewidth",0); s.th=d.value("tileheight",0); s.margin=d.value("margin",0); s.spacing=d.value("spacing",0);
+            std::string path=ResolvePath(d["image"].get<std::string>());
+            if(s.first<=0||s.cols<=0||s.count<=0||s.tw!=gTileW||s.th!=gTileH||s.margin<0||s.spacing<0||(long long)s.first+s.count-1>0x0FFFFFFF) return fail();
+            tilesets.push_back(s); MapTileset& loaded=tilesets.back(); loaded.texture=LoadTexture(path.c_str());
+            if(!loaded.texture.id) { TraceLog(LOG_ERROR,"Falha ao carregar tileset: %s",path.c_str()); return fail(); }
+            SetTextureFilter(loaded.texture,TEXTURE_FILTER_POINT);
+            int uw=loaded.texture.width-2*loaded.margin+loaded.spacing, uh=loaded.texture.height-2*loaded.margin+loaded.spacing;
+            int cols=uw>0?uw/(loaded.tw+loaded.spacing):0, rows=uh>0?uh/(loaded.th+loaded.spacing):0;
+            if(cols<loaded.cols||rows<=0||(long long)loaded.cols*rows<loaded.count) return fail();
         }
-        gMapa = json::parse(conteudo);
-
-        if (!gMapa.is_object()) {
-            TraceLog(LOG_ERROR, "A raiz do mapa JSON nao e um objeto");
-            Map_Unload();
-            return false;
-        }
-
-        gMapaW = gMapa.value("width", 0);
-        gMapaH = gMapa.value("height", 0);
-        gTileW = gMapa.value("tilewidth", 0);
-        gTileH = gMapa.value("tileheight", 0);
-
-        if (gMapaW <= 0 || gMapaH <= 0 || gTileW <= 0 || gTileH <= 0 ||
-            !gMapa.contains("tilesets") || !gMapa["tilesets"].is_array() ||
-            gMapa["tilesets"].empty()) {
-            TraceLog(LOG_ERROR, "Mapa com dimensoes ou tilesets invalidos");
-            Map_Unload();
-            return false;
-        }
-
-        const auto& tileset = gMapa["tilesets"][0];
-        if (!tileset.is_object()) {
-            TraceLog(LOG_ERROR, "Primeiro tileset com estrutura invalida");
-            Map_Unload();
-            return false;
-        }
-
-        gFirstGid = tileset.value("firstgid", 0);
-        gAtlasCols = tileset.value("columns", 0);
-        const int tilecount = tileset.value("tilecount", 0);
-        const int tilesetTileW = tileset.value("tilewidth", 0);
-        const int tilesetTileH = tileset.value("tileheight", 0);
-        if (gFirstGid <= 0 || gAtlasCols <= 0 || tilecount <= 0 ||
-            tilesetTileW != gTileW || tilesetTileH != gTileH) {
-            TraceLog(LOG_ERROR, "Metadados do primeiro tileset invalidos ou incompativeis");
-            Map_Unload();
-            return false;
-        }
-
-        gAtlas = LoadTexture(CAMINHO_ATLAS);
-        if (gAtlas.id == 0) {
-            TraceLog(LOG_ERROR, "Falha ao carregar o atlas: %s", CAMINHO_ATLAS);
-            Map_Unload();
-            return false;
-        }
-        SetTextureFilter(gAtlas, TEXTURE_FILTER_POINT);
-
-        const int atlasRows = gAtlas.height / gTileH;
-        if (gAtlas.width < gAtlasCols * gTileW ||
-            atlasRows <= 0 ||
-            tilecount > gAtlasCols * atlasRows) {
-            TraceLog(LOG_ERROR, "Dimensoes do atlas incompativeis com o tileset");
-            Map_Unload();
-            return false;
-        }
-
-        if (!gMapa.contains("layers") || !gMapa["layers"].is_array()) {
-            TraceLog(LOG_ERROR, "Mapa sem lista valida de layers");
-            Map_Unload();
-            return false;
-        }
-
-        const auto& layers = gMapa["layers"];
-        const auto itGround = std::find_if(layers.begin(), layers.end(), [](const json& layer) {
-            return layer.is_object() && layer.value("type", "") == "tilelayer" &&
-                   layer.value("name", "") == "Ground";
-        });
-        const auto itDecor = std::find_if(layers.begin(), layers.end(), [](const json& layer) {
-            return layer.is_object() && layer.value("type", "") == "tilelayer" &&
-                   layer.value("name", "") == "Decor";
-        });
-        const auto itOver = std::find_if(layers.begin(), layers.end(), [](const json& layer) {
-            return layer.is_object() && layer.value("type", "") == "tilelayer" &&
-                   layer.value("name", "") == "Over";
-        });
-
-        if (itGround == layers.end() || itDecor == layers.end() || itOver == layers.end()) {
-            TraceLog(LOG_ERROR, "Mapa sem uma das layers obrigatorias: Ground, Decor ou Over");
-            Map_Unload();
-            return false;
-        }
-
-        if (!ValidarLayerTiles(*itGround, gMapaW, gMapaH, gFirstGid, tilecount, "Ground") ||
-            !ValidarLayerTiles(*itDecor, gMapaW, gMapaH, gFirstGid, tilecount, "Decor") ||
-            !ValidarLayerTiles(*itOver, gMapaW, gMapaH, gFirstGid, tilecount, "Over")) {
-            Map_Unload();
-            return false;
-        }
-
-        const float worldW = static_cast<float>(gMapaW) * gTileW;
-        const float worldH = static_cast<float>(gMapaH) * gTileH;
-        if (!ValidarColisores(layers, worldW, worldH)) {
-            Map_Unload();
-            return false;
-        }
-
-        gLayerGround = *itGround;
-        gLayerDecor = *itDecor;
-        gLayerOver = *itOver;
-
-        gColisores.clear();
-        for (const auto& layer : layers) {
-            if (layer.value("type", "") != "objectgroup" ||
-                layer.value("name", "") != "Collision") continue;
-            for (const auto& object : layer["objects"]) {
-                gColisores.push_back(Rectangle{
-                    object["x"].get<float>(), object["y"].get<float>(),
-                    object["width"].get<float>(), object["height"].get<float>()
-                });
-            }
-        }
+        std::sort(tilesets.begin(),tilesets.end(),[](const MapTileset&a,const MapTileset&b){return a.first<b.first;});
+        for(size_t i=1;i<tilesets.size();++i) if(tilesets[i].first<=(long long)tilesets[i-1].first+tilesets[i-1].count-1) return fail();
+        if(!gMapa.contains("layers")||!gMapa["layers"].is_array()) return fail();
+        const auto& layers=gMapa["layers"];
+        auto find=[&layers](const char* n){return std::find_if(layers.begin(),layers.end(),[n](const json& l){return l.is_object()&&l.value("type","")=="tilelayer"&&l.value("name","")==n;});};
+        auto ground=find("Ground"),decor=find("Decor"),over=find("Over");
+        if(ground==layers.end()||decor==layers.end()||over==layers.end()||!ValidateLayer(*ground,"Ground")||!ValidateLayer(*decor,"Decor")||!ValidateLayer(*over,"Over")) return fail();
+        if(!ValidateColliders(layers,(float)gMapaW*gTileW,(float)gMapaH*gTileH)) return fail();
+        gLayerGround=*ground; gLayerDecor=*decor; gLayerOver=*over;
+        for(const auto& l:layers) if(l.value("type","")=="objectgroup"&&l.value("name","")=="Collision")
+            for(const auto& o:l["objects"]) gColisores.push_back({o["x"].get<float>(),o["y"].get<float>(),o["width"].get<float>(),o["height"].get<float>()});
         return true;
-    } catch (const json::exception& e) {
-        TraceLog(LOG_ERROR, "Estrutura JSON do mapa invalida: %s", e.what());
-    } catch (const std::exception& e) {
-        TraceLog(LOG_ERROR, "Erro ao carregar o mapa: %s", e.what());
-    }
-
-    Map_Unload();
-    return false;
+    } catch(const std::exception& e) { TraceLog(LOG_ERROR,"Erro ao carregar mapa: %s",e.what()); }
+    return fail();
 }
-
-// Desenha a layer de chão, que fica por baixo das restantes entidades.
-void Map_DrawGround() {
-    if (!gLayerGround.is_null())
-        DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerGround);
-}
-// Desenha a layer decorativa intermédia.
-void Map_DrawDecor() {
-    if (!gLayerDecor.is_null())
-        DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerDecor);
-}
-// Desenha a layer superior, usada para elementos que devem tapar o jogador.
-void Map_DrawOver() {
-    if (!gLayerOver.is_null())
-        DesenharLayerTiles(gAtlas, gFirstGid, gAtlasCols, gTileW, gTileH, gMapaW, gMapaH, gLayerOver);
-}
-
-// Liberta a textura do atlas e reinicializa todos os dados associados ao mapa.
-void Map_Unload() {
+void Map_DrawGround(){if(!gLayerGround.is_null())DrawLayer(gLayerGround);}
+void Map_DrawDecor(){if(!gLayerDecor.is_null())DrawLayer(gLayerDecor);}
+void Map_DrawOver(){if(!gLayerOver.is_null())DrawLayer(gLayerOver);}
+void Map_Unload(){
     InvalidateColliderIndex();
-    if (gAtlas.id) UnloadTexture(gAtlas);
-    gAtlas = {};
-    gMapa = json();
-    gLayerGround = json();
-    gLayerDecor = json();
-    gLayerOver = json();
-    gColisores.clear();
-    gMapaW = gMapaH = gTileW = gTileH = 0;
-    gFirstGid = 1;
-    gAtlasCols = 1;
+    for(auto& s:tilesets) if(s.texture.id) UnloadTexture(s.texture);
+    tilesets.clear(); gMapa=json(); gLayerGround=json(); gLayerDecor=json(); gLayerOver=json();
+    gColisores.clear(); gMapaW=gMapaH=gTileW=gTileH=0;
 }

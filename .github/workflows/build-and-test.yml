@@ -33,4 +33,4 @@ jobs:
           cmake --build /tmp/raylib/build --parallel
           sudo cmake --install /tmp/raylib/build
       - name: Build game
-        run: make jogo RAYLIB_PREFIX=/usr/local RAYLIB_H_INSTALL_PATH=/usr/local/include RAYLIB_INSTALL_PATH=/usr/local/lib RAYLIB_RELEASE_PATH=/usr/local/lib
+        run: make game RAYLIB_PREFIX=/usr/local RAYLIB_H_INSTALL_PATH=/usr/local/include RAYLIB_INSTALL_PATH=/usr/local/lib RAYLIB_RELEASE_PATH=/usr/local/lib
