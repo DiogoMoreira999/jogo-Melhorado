@@ -1,28 +1,39 @@
 #pragma once
-// Ecrãs efetivamente utilizados pela aplicação.
-enum ScreenId { MENU_MAIN, MENU_PLAYER, JOGO, PAUSE, OPTIONS, SCREEN_DEATH };
 
-// Atributos do personagem: valores máximos/base e valores atuais durante a partida.
+// Ecrãs disponíveis na aplicação.
+enum ScreenId {
+    MENU_MAIN,
+    MENU_PLAYER,
+    JOGO,
+    PAUSE,
+    OPTIONS,
+    SCREEN_DEATH
+};
+
+// Atributos base, limites e valores atuais do jogador.
 struct PlayerStats {
-    // Base / máximos
-    int   maxHP, maxStamina, maxMana;
-    float baseSpeed, runSpeed;   // px/s
-    float armor;                 // 0..1 (mitigação)
-    float staminaRegenPs, manaRegenPs;
-    // Runtime
-    int   hp;
+    int maxHP;
+    int maxStamina;
+    int maxMana;
+
+    float baseSpeed;
+    float runSpeed;
+    float armor;
+    float staminaRegenPs;
+    float manaRegenPs;
+
+    int hp;
     float stamina;
     float mana;
 };
 
-// Classes jogáveis disponíveis e usadas para selecionar atributos e sprites.
+// Classes jogáveis.
 enum PlayerClass {
     CAVALEIRO,
     MAGO
 };
 
-// Todas as melhorias que podem aparecer quando o jogador sobe de nível.
-// Identificadores das melhorias que podem ser sorteadas ao subir de nível.
+// Melhorias disponíveis ao subir de nível.
 enum UpgradeType {
     UPGRADE_DAMAGE,
     UPGRADE_ATTACK_SPEED,
@@ -35,8 +46,7 @@ enum UpgradeType {
     UPGRADE_NOVA
 };
 
-// A raridade controla a força da melhoria escolhida.
-// Níveis de raridade que determinam a força e a apresentação de cada melhoria.
+// Raridades que determinam a força e a apresentação das melhorias.
 enum Rarity {
     COMMON,
     UNCOMMON,
@@ -45,17 +55,16 @@ enum Rarity {
     LEGENDARY
 };
 
-// Dados que só existem durante uma partida; são reiniciados em Jogo_Init().
-// Estado exclusivo de uma partida, incluindo tempo, XP, eliminações e melhorias acumuladas.
+// Estatísticas que existem apenas durante uma partida.
 struct RunStats {
     float timeAlive = 0.0f;
     int level = 1;
     int xp = 0;
     int xpToNextLevel = 15;
-    int pendingLevels = 0; // Níveis acumulados que ainda aguardam uma escolha de melhoria.
+    int pendingLevels = 0;
     int kills = 0;
 
-    // Multiplicadores e níveis das habilidades desbloqueadas na partida atual.
+    // Multiplicadores e níveis das habilidades acumulados nesta partida.
     float damageMultiplier = 1.0f;
     float attackCooldownMultiplier = 1.0f;
     float moveSpeedMultiplier = 1.0f;
@@ -65,17 +74,21 @@ struct RunStats {
     int lightningLevel = 0;
     int novaLevel = 0;
 
-    // Quando true, o jogo para e mostra as três cartas de melhoria.
+    // Quando ativo, o jogo aguarda a escolha de uma das três melhorias.
     bool choosingUpgrade = false;
-    UpgradeType offers[3] = { UPGRADE_DAMAGE, UPGRADE_ATTACK_SPEED, UPGRADE_MOVE_SPEED };
+    UpgradeType offers[3] = {
+        UPGRADE_DAMAGE,
+        UPGRADE_ATTACK_SPEED,
+        UPGRADE_MOVE_SPEED
+    };
     Rarity offerRarities[3] = { COMMON, COMMON, COMMON };
 };
 
-// Estado central da aplicação: ecrã ativo, seleção, estatísticas e progresso da partida.
+// Estado central da aplicação.
 struct GameState {
     ScreenId screen = MENU_MAIN;
     int selPlayer = 0;
     bool jogoInicializado = false;
-    PlayerStats stats{}; // por valor; começa zerado até o mapa definir a classe
+    PlayerStats stats{};
     RunStats run{};
 };
