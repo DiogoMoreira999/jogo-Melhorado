@@ -122,6 +122,21 @@ static bool FindPath(const Enemy& enemy, Vector2 target, std::vector<Vector2>& r
         for (int d = 0; d < 4; ++d) {
             const int nx = x + dx[d], ny = y + dy[d];
             if (!walkable(nx, ny)) continue;
+
+            // Verifica também o corredor entre centros: um obstáculo estreito não pode ficar
+            // escondido entre duas células individualmente transitáveis.
+            const float fromX = (x + 0.5f) * gTileW;
+            const float fromY = (y + 0.5f) * gTileH;
+            const float toX = (nx + 0.5f) * gTileW;
+            const float toY = (ny + 0.5f) * gTileH;
+            const Rectangle swept{
+                std::min(fromX, toX) - enemy.hit.width * 0.5f,
+                std::min(fromY, toY) - enemy.hit.height * 0.5f,
+                enemy.hit.width + std::fabs(toX - fromX),
+                enemy.hit.height + std::fabs(toY - fromY)
+            };
+            if (Map_AreaCollides(swept)) continue;
+
             const int next = ny * width + nx;
             const float candidateCost = costs[current] + 1.0f;
             if (candidateCost >= costs[next]) continue;
