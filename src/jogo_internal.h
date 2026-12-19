@@ -162,6 +162,8 @@ Vector2 CalcularDeslocamento(float velPxSeg, float dt);
 void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores);
 // Invalida o índice espacial quando o mapa substitui a lista de colisores.
 void InvalidateColliderIndex();
+// Consulta apenas colisores próximos de um círculo de projétil.
+bool ProjectileHitsWall(Vector2 center, float radius);
 Rectangle RectCentrado(float cx, float cy, float w, float h);
 bool CarregarSpritesDoPlayerIndex(int selPlayer);
 PlayerStats BaseStatsFor(PlayerClass c);
