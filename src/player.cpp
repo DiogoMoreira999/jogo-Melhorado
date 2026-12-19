@@ -74,11 +74,12 @@ void BuildColliderIndex(const std::vector<Rectangle>& colliders){
     gColliderIndexReady = true;
 }
 
-std::vector<size_t> NearbyColliderIndices(const Rectangle& area,
+const std::vector<size_t>& NearbyColliderIndices(const Rectangle& area,
                                           const std::vector<Rectangle>& colliders){
     if (!gColliderIndexReady || gIndexedColliderList != &colliders)
         BuildColliderIndex(colliders);
-    std::vector<size_t> indices;
+    static std::vector<size_t> indices;
+    indices.clear();
     if (gColliderBuckets.empty()) return indices;
     const int minX = std::max(0, std::min(gColliderGridW - 1, (int)(area.x / COLLIDER_CELL_SIZE)));
     const int minY = std::max(0, std::min(gColliderGridH - 1, (int)(area.y / COLLIDER_CELL_SIZE)));
@@ -111,6 +112,13 @@ bool ProjectileHitsWall(Vector2 center, float radius){
     const Rectangle bounds{center.x - radius, center.y - radius, radius * 2.0f, radius * 2.0f};
     for (size_t index : NearbyColliderIndices(bounds, gColisores))
         if (CheckCollisionCircleRec(center, radius, gColisores[index])) return true;
+    return false;
+}
+
+// Consulta se uma área do mundo intersecta algum colisor próximo.
+bool Map_AreaCollides(const Rectangle& area){
+    for (size_t index : NearbyColliderIndices(area, gColisores))
+        if (IntersetaAABB(area, gColisores[index])) return true;
     return false;
 }
 
