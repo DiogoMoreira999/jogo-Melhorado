@@ -24,7 +24,7 @@ struct EnemyConfig {
     float scale;
 };
 
-// Valores-base por tipo. Enquanto não existirem outros sprites, as cores distinguem os tipos.
+// Valores-base por tipo; a representação também usa silhuetas geométricas próprias.
 const EnemyConfig kConfigs[] = {
     { 24.0f, 42.0f,  6, 1, WHITE,     1.00f },
     { 52.0f, 58.0f, 10, 2, LIME,      1.12f },
