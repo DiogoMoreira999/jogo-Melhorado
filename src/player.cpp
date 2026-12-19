@@ -96,6 +96,14 @@ void InvalidateColliderIndex(){
     gColliderIndexReady = false;
 }
 
+// Consulta colisões circulares apenas nos buckets próximos da posição do projétil.
+bool ProjectileHitsWall(Vector2 center, float radius){
+    const Rectangle bounds{center.x - radius, center.y - radius, radius * 2.0f, radius * 2.0f};
+    for (size_t index : NearbyColliderIndices(bounds, gColisores))
+        if (CheckCollisionCircleRec(center, radius, gColisores[index])) return true;
+    return false;
+}
+
 // Move o retângulo primeiro em X e depois em Y, corrigindo interseções com obstáculos.
 // Separar os eixos permite deslizar ao longo das paredes.
 void ResolverEixo(Rectangle& r, float dx, float dy, const std::vector<Rectangle>& colisores){
