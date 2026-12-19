@@ -12,7 +12,7 @@ struct PlayerStats {
     // Runtime
     int   hp;
     float stamina;
-    int   mana;
+    float mana;
 };
 
 // Classes jogáveis disponíveis e usadas para selecionar atributos e sprites.
