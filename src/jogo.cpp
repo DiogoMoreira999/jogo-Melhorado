@@ -99,11 +99,19 @@ void Jogo_Update(GameState& G, float dt){
             if (IsKeyPressed(KEY_ONE + i) ||
                 (CheckCollisionPointRec(GetMousePosition(), card) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON))){
                 ApplyUpgrade(G, G.run.offers[i], G.run.offerRarities[i]);
-                G.run.choosingUpgrade = false;
+                --G.run.pendingLevels;
+                G.run.choosingUpgrade = G.run.pendingLevels > 0;
+                if (G.run.choosingUpgrade) GenerateUpgradeOffers(G);
                 return;
             }
         }
         return;
+    }
+
+    // A mana só existe para o Mago; limita sempre o valor ao intervalo [0, maxMana].
+    if (G.stats.maxMana > 0){
+        G.stats.mana = std::min(G.stats.maxMana,
+            G.stats.mana + (int)std::floor(G.stats.manaRegenPs * dt));
     }
 
     // Atalhos do jogo
@@ -114,13 +122,11 @@ void Jogo_Update(GameState& G, float dt){
 
     if(IsKeyPressed(KEY_SPACE)){
         float raio = 50.0f;
-        int dano = 25;
+        const int dano = std::max(1, (int)std::round(25.0f * G.run.damageMultiplier));
         std::vector<EnemyDrop> drops;
         int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
         for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
-        if (n > 0){
-            G.enemyStats.hp -= dano;
-        }
+        (void)n; // A vida real é mantida exclusivamente por cada entidade no gestor de inimigos.
     }
 
     if (IsKeyPressed(KEY_F1)) gVerDebugColisores = !gVerDebugColisores; // Liga/desliga debug
