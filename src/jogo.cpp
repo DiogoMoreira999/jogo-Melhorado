@@ -125,7 +125,7 @@ void Jogo_Update(GameState& G, float dt){
         const int dano = std::max(1, (int)std::round(25.0f * G.run.damageMultiplier));
         std::vector<EnemyDrop> drops;
         int n = Enemies_HitCircle(PlayerCenter(), raio, dano, drops, G);
-        for (const EnemyDrop& drop : drops) gXpGems.push_back({ drop.position, drop.xp });
+        for (const EnemyDrop& drop : drops) AddXpGem(drop.position, drop.xp);
         (void)n; // A vida real é mantida exclusivamente por cada entidade no gestor de inimigos.
     }
 
