@@ -1,0 +1,36 @@
+name: Build and tests
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile rule tests
+        run: g++ -std=c++14 -Wall -Wextra -pedantic tests/test_game_rules.cpp -o test_game_rules
+      - name: Run rule tests
+        run: ./test_game_rules
+
+  build-game:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake git libasound2-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev libxkbcommon-dev
+      - name: Build raylib
+        run: |
+          git clone --depth 1 https://github.com/raysan5/raylib.git /tmp/raylib
+          cmake -S /tmp/raylib -B /tmp/raylib/build -DBUILD_EXAMPLES=OFF
+          cmake --build /tmp/raylib/build --parallel
+          sudo cmake --install /tmp/raylib/build
+      - name: Build game
+        run: make jogo RAYLIB_PREFIX=/usr/local RAYLIB_H_INSTALL_PATH=/usr/local/include RAYLIB_INSTALL_PATH=/usr/local/lib RAYLIB_RELEASE_PATH=/usr/local/lib
