@@ -61,6 +61,7 @@ struct Enemy {
 };
 
 std::vector<Enemy> gEnemies;
+Texture2D gSlimeTexture{};
 float gAnimationTime = 0.0f;
 
 // Testa a interseção entre dois retângulos alinhados aos eixos (AABB).
@@ -158,7 +159,11 @@ static bool FindPath(const Enemy& enemy, Vector2 target, std::vector<Vector2>& r
 }
 
 void Enemies_Load() {
-    // Os inimigos usam formas vetoriais distintas; não dependem de sprites externos.
+    // Carrega uma única spritesheet de slime, partilhada por todos os inimigos.
+    if (!gSlimeTexture.id) {
+        gSlimeTexture = LoadTexture("assets/enemies/slime/WALK.png");
+        if (gSlimeTexture.id) SetTextureFilter(gSlimeTexture, TEXTURE_FILTER_POINT);
+    }
 }
 
 // Verifica se o hitbox do inimigo cabe dentro do mapa e não intersecta obstáculos.
@@ -346,49 +351,46 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
 // Devolve o número atual de inimigos existentes no mundo.
 int Enemies_Count() { return (int)gEnemies.size(); }
 
-// Desenha silhuetas vetoriais animadas e distintas, sem depender apenas da tonalidade.
+// Desenha todos os inimigos com a spritesheet original do slime.
 void Enemies_Draw() {
+    // WALK.png contém quatro frames horizontais de animação.
+    const int frameCount = 4;
+    if (!gSlimeTexture.id) {
+        for (const Enemy& enemy : gEnemies)
+            DrawCircleV(Center(enemy.hit), enemy.hit.width * 0.5f, enemy.tint);
+        return;
+    }
+
+    const int frameWidth = gSlimeTexture.width / frameCount;
+    if (frameWidth <= 0 || gSlimeTexture.height <= 0) return;
+    const int frame = static_cast<int>(gAnimationTime * 7.0f) % frameCount;
+
     for (const Enemy& enemy : gEnemies) {
-        const Vector2 c = Center(enemy.hit);
-        const float half = enemy.hit.width * 0.5f;
-        const float bob = std::sin(gAnimationTime * 6.0f + enemy.hit.x * 0.01f) * 2.0f;
-        const float y = c.y + bob;
-        switch (enemy.kind) {
-            case EnemyKind::SLIME:
-                // O slime comprime e expande ligeiramente enquanto se desloca.
-                DrawEllipse((int)c.x, (int)(y + 2.0f), (int)half,
-                            (int)(half * 0.72f + bob * 0.15f), enemy.tint);
-                DrawCircle((int)(c.x - 4), (int)(y - 2), 2.0f, BLACK);
-                DrawCircle((int)(c.x + 4), (int)(y - 2), 2.0f, BLACK);
-                break;
-            case EnemyKind::GOBLIN:
-                // O goblin tem corpo quadrado, orelhas pontiagudas e olhos.
-                DrawRectangle((int)(c.x - half * 0.65f), (int)(y - half * 0.65f),
-                              (int)(half * 1.3f), (int)(half * 1.3f), enemy.tint);
-                DrawTriangle({c.x - half, y - half * 0.4f},
-                             {c.x - half * 0.45f, y - half * 1.25f},
-                             {c.x - half * 0.1f, y - half * 0.45f}, enemy.tint);
-                DrawTriangle({c.x + half, y - half * 0.4f},
-                             {c.x + half * 0.45f, y - half * 1.25f},
-                             {c.x + half * 0.1f, y - half * 0.45f}, enemy.tint);
-                DrawCircle((int)(c.x - 4), (int)(y - 2), 2.0f, BLACK);
-                DrawCircle((int)(c.x + 4), (int)(y - 2), 2.0f, BLACK);
-                break;
-            case EnemyKind::SKELETON:
-                // O esqueleto usa cabeça circular, coluna e costelas desenhadas por linhas.
-                DrawCircleLines((int)c.x, (int)(y - half * 0.25f), half * 0.48f, enemy.tint);
-                DrawCircle((int)(c.x - 4), (int)(y - half * 0.3f), 2.5f, enemy.tint);
-                DrawCircle((int)(c.x + 4), (int)(y - half * 0.3f), 2.5f, enemy.tint);
-                DrawLineEx({c.x, y + 1.0f}, {c.x, y + half}, 3.0f, enemy.tint);
-                DrawLineEx({c.x - half * 0.55f, y + half * 0.25f},
-                           {c.x + half * 0.55f, y + half * 0.25f}, 3.0f, enemy.tint);
-                break;
+        Rectangle source = {
+            static_cast<float>(frame * frameWidth), 0.0f,
+            static_cast<float>(frameWidth), static_cast<float>(gSlimeTexture.height)
+        };
+        if (enemy.faceLeft) {
+            source.x += source.width;
+            source.width = -source.width;
         }
+
+        DrawTexturePro(
+            gSlimeTexture,
+            source,
+            { enemy.hit.x - 6.0f, enemy.hit.y - 10.0f,
+              enemy.hit.width + 12.0f, enemy.hit.height + 16.0f },
+            { 0.0f, 0.0f },
+            0.0f,
+            enemy.tint
+        );
     }
 }
 
 // Remove todas as entidades e reinicia o estado do módulo.
 void Enemies_Unload() {
     gEnemies.clear();
+    if (gSlimeTexture.id) UnloadTexture(gSlimeTexture);
+    gSlimeTexture = {};
     gAnimationTime = 0.0f;
 }
