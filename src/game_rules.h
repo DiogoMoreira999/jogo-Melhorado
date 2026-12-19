@@ -32,3 +32,23 @@ inline bool TryConsumeMana(PlayerStats& stats, float cost){
     stats.mana = std::max(0.0f, stats.mana - cost);
     return true;
 }
+
+ // Testa interseção AABB sem depender de raylib, permitindo testes unitários puros.
+inline bool AabbOverlaps(float ax, float ay, float aw, float ah,
+                         float bx, float by, float bw, float bh){
+    return !(ax + aw <= bx || bx + bw <= ax || ay + ah <= by || by + bh <= ay);
+}
+
+// Aplica dano a uma entidade e devolve true apenas na transição para morta.
+inline bool ApplyDamageToHealth(float& health, float damage){
+    if (health <= 0.0f || damage <= 0.0f) return false;
+    health -= damage;
+    if (health <= 0.0f){ health = 0.0f; return true; }
+    return false;
+}
+
+// Valida um GID do Tiled; zero representa uma célula vazia.
+inline bool IsValidTileGid(long long gid, int firstGid, int tileCount){
+    return gid == 0 || (gid > 0 && firstGid > 0 && tileCount > 0 &&
+                        gid >= firstGid && gid <= (long long)firstGid + tileCount - 1);
+}
