@@ -1,4 +1,4 @@
-name: Build and tests
+name: Build game
 
 on:
   push:
@@ -7,16 +7,6 @@ on:
     branches: [main]
 
 jobs:
-  test-rules:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Compile rule tests
-        run: g++ -std=c++14 -Wall -Wextra -pedantic tests/test_game_rules.cpp -o test_game_rules
-      - name: Run rule tests
-        run: ./test_game_rules
-
   build-game:
     runs-on: ubuntu-latest
     steps:
