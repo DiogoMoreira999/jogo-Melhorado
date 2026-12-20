@@ -39,7 +39,7 @@ Vector2 CalcularDeslocamento(float velPxSeg, float dt){
 }
 
 // Deteta sobreposição entre dois hitboxes retangulares alinhados aos eixos.
-static inline bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
+static bool IntersetaAABB(const Rectangle& a, const Rectangle& b){
     return AabbOverlaps(a.x, a.y, a.width, a.height,
                         b.x, b.y, b.width, b.height);
 }
