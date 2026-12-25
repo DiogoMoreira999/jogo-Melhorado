@@ -399,7 +399,7 @@ void Enemies_Draw() {
         // Ajusta a imagem ao hitbox sem deformar a proporção original do sprite.
         const float maxWidth = enemy.hit.width + 12.0f;
         const float maxHeight = enemy.hit.height + 16.0f;
-        const float scale = std::min(maxWidth / source.width, maxHeight / source.height);
+        const float scale = std::min(maxWidth / std::fabs(source.width), maxHeight / source.height);
         const float drawWidth = source.width * scale;
         const float drawHeight = source.height * scale;
         const Rectangle destination = {
