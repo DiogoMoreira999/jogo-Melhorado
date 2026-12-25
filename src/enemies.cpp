@@ -26,11 +26,12 @@ struct EnemyConfig {
     float scale;
 };
 
-// Valores-base por tipo; a representação também usa silhuetas geométricas próprias.
+// Valores-base de cada inimigo: vida, velocidade, dano, XP, cor de recurso e escala.
 const EnemyConfig kConfigs[] = {
-    { 24.0f, 42.0f,  6, 1, WHITE,     1.00f },
-    { 52.0f, 58.0f, 10, 2, LIME,      1.12f },
-    {110.0f, 32.0f, 16, 4, LIGHTGRAY, 1.28f },
+    { 24.0f, 42.0f,  6, 1, LIME,       1.00f }, // Slime: fraco e equilibrado.
+    { 52.0f, 58.0f, 10, 2, LIGHTGRAY,  1.12f }, // Esqueleto: rápido e resistente.
+    { 70.0f, 35.0f,  8, 3, VIOLET,     1.08f }, // Bruxa: mais lenta e com dano moderado.
+    {110.0f, 27.0f, 16, 4, DARKGREEN,  1.28f }, // Zombie: lento, resistente e perigoso.
 };
 
 // Obtém a configuração correspondente ao tipo de inimigo.
@@ -61,7 +62,8 @@ struct Enemy {
 };
 
 std::vector<Enemy> gEnemies;
-Texture2D gSlimeTexture{};
+// Uma textura por tipo, na mesma ordem do enum EnemyKind.
+Texture2D gEnemyTextures[4]{};
 float gAnimationTime = 0.0f;
 
 // Testa a interseção entre dois retângulos alinhados aos eixos (AABB).
@@ -159,10 +161,20 @@ static bool FindPath(const Enemy& enemy, Vector2 target, std::vector<Vector2>& r
 }
 
 void Enemies_Load() {
-    // Carrega uma única spritesheet de slime, partilhada por todos os inimigos.
-    if (!gSlimeTexture.id) {
-        gSlimeTexture = LoadTexture("assets/enemies/slime/WALK.png");
-        if (gSlimeTexture.id) SetTextureFilter(gSlimeTexture, TEXTURE_FILTER_POINT);
+    // Cada inimigo carrega o seu próprio ficheiro; uma falha não impede os restantes.
+    const char* paths[] = {
+        "assets/enemies/slime/WALK.png",
+        "assets/enemies/skeleton/skeleton.png",
+        "assets/enemies/witch/witch.png",
+        "assets/enemies/zombie/zombie.png"
+    };
+
+    for (int i = 0; i < 4; ++i) {
+        if (!gEnemyTextures[i].id) {
+            gEnemyTextures[i] = LoadTexture(paths[i]);
+            if (gEnemyTextures[i].id)
+                SetTextureFilter(gEnemyTextures[i], TEXTURE_FILTER_POINT);
+        }
     }
 }
 
@@ -351,46 +363,64 @@ bool Enemies_GetNearest(Vector2 from, float maxDistance, Vector2& target) {
 // Devolve o número atual de inimigos existentes no mundo.
 int Enemies_Count() { return (int)gEnemies.size(); }
 
-// Desenha todos os inimigos com a spritesheet original do slime.
+// Desenha cada inimigo com a sua própria textura.
 void Enemies_Draw() {
-    // WALK.png contém quatro frames horizontais de animação.
-    const int frameCount = 4;
-    if (!gSlimeTexture.id) {
-        for (const Enemy& enemy : gEnemies)
-            DrawCircleV(Center(enemy.hit), enemy.hit.width * 0.5f, enemy.tint);
-        return;
-    }
-
-    const int frameWidth = gSlimeTexture.width / frameCount;
-    if (frameWidth <= 0 || gSlimeTexture.height <= 0) return;
-    const int frame = static_cast<int>(gAnimationTime * 7.0f) % frameCount;
-
     for (const Enemy& enemy : gEnemies) {
-        Rectangle source = {
-            static_cast<float>(frame * frameWidth), 0.0f,
-            static_cast<float>(frameWidth), static_cast<float>(gSlimeTexture.height)
-        };
+        const int textureIndex = static_cast<int>(enemy.kind);
+        if (textureIndex < 0 || textureIndex >= 4) continue;
+
+        const Texture2D texture = gEnemyTextures[textureIndex];
+        const Vector2 center = Center(enemy.hit);
+
+        // Se o ficheiro não carregar, mantém uma representação simples em vez de ocultar o inimigo.
+        if (!texture.id || texture.width <= 0 || texture.height <= 0) {
+            DrawCircleV(center, enemy.hit.width * 0.5f, enemy.tint);
+            continue;
+        }
+
+        // Só o Slime usa WALK.png, que contém quatro frames na horizontal.
+        Rectangle source = { 0.0f, 0.0f, (float)texture.width, (float)texture.height };
+        if (enemy.kind == EnemyKind::SLIME) {
+            const int frameCount = 4;
+            const int frameWidth = texture.width / frameCount;
+            if (frameWidth > 0) {
+                const int frame = static_cast<int>(gAnimationTime * 7.0f) % frameCount;
+                source = { (float)(frame * frameWidth), 0.0f,
+                           (float)frameWidth, (float)texture.height };
+            }
+        }
+
+        // Espelha horizontalmente a imagem quando o inimigo se desloca para a esquerda.
         if (enemy.faceLeft) {
             source.x += source.width;
             source.width = -source.width;
         }
 
-        DrawTexturePro(
-            gSlimeTexture,
-            source,
-            { enemy.hit.x - 6.0f, enemy.hit.y - 10.0f,
-              enemy.hit.width + 12.0f, enemy.hit.height + 16.0f },
-            { 0.0f, 0.0f },
-            0.0f,
-            enemy.tint
-        );
+        // Ajusta a imagem ao hitbox sem deformar a proporção original do sprite.
+        const float maxWidth = enemy.hit.width + 12.0f;
+        const float maxHeight = enemy.hit.height + 16.0f;
+        const float scale = std::min(maxWidth / source.width, maxHeight / source.height);
+        const float drawWidth = source.width * scale;
+        const float drawHeight = source.height * scale;
+        const Rectangle destination = {
+            center.x - drawWidth * 0.5f,
+            center.y - drawHeight * 0.5f,
+            drawWidth,
+            drawHeight
+        };
+
+        // Usa branco para preservar as cores originais de cada sprite.
+        DrawTexturePro(texture, source, destination, { 0.0f, 0.0f }, 0.0f, WHITE);
     }
 }
 
 // Remove todas as entidades e reinicia o estado do módulo.
 void Enemies_Unload() {
     gEnemies.clear();
-    if (gSlimeTexture.id) UnloadTexture(gSlimeTexture);
-    gSlimeTexture = {};
+    // Liberta todas as texturas carregadas, incluindo as que foram carregadas parcialmente.
+    for (Texture2D& texture : gEnemyTextures) {
+        if (texture.id) UnloadTexture(texture);
+        texture = {};
+    }
     gAnimationTime = 0.0f;
 }
