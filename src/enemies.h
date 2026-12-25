@@ -8,8 +8,9 @@
 // Tipos de inimigo suportados.
 enum class EnemyKind {
     SLIME,
-    GOBLIN,
-    SKELETON
+    SKELETON,
+    WITCH,
+    ZOMBIE
 };
 
 // Recompensa deixada por um inimigo derrotado.
