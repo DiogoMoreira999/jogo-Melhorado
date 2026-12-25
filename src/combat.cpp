@@ -14,10 +14,21 @@ static void SpawnEnemy(GameState& G){
     const float worldW = static_cast<float>(gMapaW) * gTileW;
     const float worldH = static_cast<float>(gMapaH) * gTileH;
 
+    // Desbloqueia inimigos progressivamente, mantendo o Slime como inimigo mais comum.
     EnemyKind kind = EnemyKind::SLIME;
     const int tier = G.run.level / 5;
-    if (tier >= 3 && GetRandomValue(0, 99) < 20) kind = EnemyKind::SKELETON;
-    else if (tier >= 1 && GetRandomValue(0, 99) < 35) kind = EnemyKind::GOBLIN;
+    const int roll = GetRandomValue(0, 99);
+
+    if (tier >= 3) {
+        if (roll < 20) kind = EnemyKind::SKELETON;
+        else if (roll < 40) kind = EnemyKind::WITCH;
+        else if (roll < 60) kind = EnemyKind::ZOMBIE;
+    } else if (tier >= 2) {
+        if (roll < 25) kind = EnemyKind::WITCH;
+        else if (roll < 50) kind = EnemyKind::ZOMBIE;
+    } else if (tier >= 1 && roll < 35) {
+        kind = EnemyKind::ZOMBIE;
+    }
 
     // Tenta várias posições; se não houver espaço livre, não cria o inimigo.
     const Vector2 player = PlayerCenter();
