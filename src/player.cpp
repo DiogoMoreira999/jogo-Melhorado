@@ -16,7 +16,7 @@ struct SpriteSetCfg {
 
 static const SpriteSetCfg gSpriteSets[] = {
     { "assets/players/cavaleiro/",  14, 8, 8, 8, 6.0f, 10.0f, 12.0f, 12.0f, 1.0f },
-    { "assets/players/Mago/", 14, 8, 9, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
+    { "assets/players/Mago/", 14, 8, 10, 1, 6.0f, 10.0f, 12.0f, 0.0f, 0.4f },
 };
 
 // Lê as teclas de movimento, normaliza a direção e calcula o deslocamento desta frame.
